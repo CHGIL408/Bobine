@@ -33,8 +33,9 @@ const SHOWTIMES = [
 ]
 
 const push = vi.fn()
-const mountHome = async () => {
+const mountHome = async (options = {}) => {
   const wrapper = mount(HomeView, {
+    ...options,
     global: {
       mocks: { $router: { push } },
       plugins: [createPinia()],
@@ -162,6 +163,22 @@ describe('HomeView', () => {
     expect(w.find('tbody td.times').text()).toBe("Aujourd'hui 21 h 35 DBOX")
     await w.find('.filters button').trigger('click')
     expect(count(w)).toBe('3 films')
+  })
+
+  it('ouvre les filtres dans un panneau, compte les filtres actifs et se ferme avec Échap', async () => {
+    const w = await mountHome({ attachTo: document.body })
+    const toggle = w.find('.filters-toggle')
+    expect(toggle.text()).toBe('Filtres')
+    await toggle.trigger('click')
+    expect(w.find('.sheet').classes()).toContain('open')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    await choose(w, 'Format', 'DBOX')
+    await choose(w, 'Cinéma', 'c2')
+    expect(toggle.text().replace(/\s+/g, ' ')).toBe('Filtres · 2')
+    await w.find('.sheet').trigger('keydown', { key: 'Escape' })
+    expect(w.find('.sheet').classes()).not.toContain('open')
+    expect(document.activeElement).toBe(toggle.element) // le focus revient au bouton
+    w.unmount()
   })
 
   it('affiche un message sans résultat, puis réinitialise jour, heure et cinéma', async () => {

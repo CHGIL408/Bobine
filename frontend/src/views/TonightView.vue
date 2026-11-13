@@ -226,7 +226,7 @@ p {
   padding: 0 34px 0 14px;
   background-color: var(--surface);
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
 }
 

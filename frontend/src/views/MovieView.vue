@@ -492,7 +492,7 @@ ul {
   padding: 0 14px;
   align-items: center;
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font-weight: 500;
   text-decoration: none;
@@ -533,9 +533,9 @@ ul {
   height: var(--control-height);
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--text);
-  color: var(--on-light);
+  color: var(--on-ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -559,7 +559,7 @@ ul {
   padding: 0 16px;
   background: none;
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
   font-weight: 500;

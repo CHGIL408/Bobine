@@ -38,7 +38,7 @@ const go = (value) => {
 <style scoped>
 .dev-toggle {
   position: fixed;
-  bottom: 16px;
+  bottom: calc(16px + var(--tabbar-offset, 0px)); /* au-dessus de la barre d'onglets sur téléphone */
   left: 50%;
   z-index: 1000;
   display: flex;
@@ -46,13 +46,13 @@ const go = (value) => {
   padding: 3px;
   transform: translateX(-50%);
   background: #d4d4d4;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font: 12px/1 system-ui, sans-serif;
 }
 
 .dev-toggle a {
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: #333;
   text-decoration: none;
   white-space: nowrap;

@@ -14,27 +14,54 @@
       </p>
     </div>
 
-    <div v-if="status === 'ready'" class="filters" role="group" aria-label="Quand et où">
-      <select v-model="selectedDay" aria-label="Jour">
-        <option value="">Cette semaine</option>
-        <option v-for="day in days" :key="day.key" :value="day.key">{{ day.label }}</option>
-      </select>
-      <label class="time-filter">
-        Dès
-        <input v-model="after" type="time" aria-label="Dès quelle heure" />
-      </label>
-      <select v-model="selectedCinema" aria-label="Cinéma">
-        <option value="">Tous les cinémas</option>
-        <option v-for="c in cinemas" :key="c._id" :value="c._id">{{ shortName(c.name) }}</option>
-      </select>
-      <select v-model="selectedFormat" aria-label="Format">
-        <option value="">Tous les formats</option>
-        <option v-for="f in formats" :key="f" :value="f">{{ f }}</option>
-      </select>
-      <button v-if="whenWhereSet" type="button" class="text-action" @click="resetWhenWhere">
-        Réinitialiser
+    <template v-if="status === 'ready'">
+      <!-- téléphone : les filtres vivent dans un panneau qui monte du bas ; ordinateur : une rangée de menus -->
+      <button
+        ref="sheetToggle"
+        type="button"
+        class="filters-toggle"
+        :aria-expanded="sheetOpen"
+        aria-controls="filters-sheet"
+        @click="openSheet"
+      >
+        Filtres<span v-if="activeFilters" class="num"> · {{ activeFilters }}</span>
       </button>
-    </div>
+      <div v-if="sheetOpen" class="sheet-backdrop" aria-hidden="true" @click="closeSheet"></div>
+      <div
+        id="filters-sheet"
+        ref="sheet"
+        class="sheet"
+        :class="{ open: sheetOpen }"
+        tabindex="-1"
+        @keydown.esc="closeSheet"
+      >
+        <div class="sheet-head">
+          <span class="sheet-title">Quand et où</span>
+          <button type="button" class="sheet-done" @click="closeSheet">Terminé</button>
+        </div>
+        <div class="filters" role="group" aria-label="Quand et où">
+          <select v-model="selectedDay" aria-label="Jour">
+            <option value="">Cette semaine</option>
+            <option v-for="day in days" :key="day.key" :value="day.key">{{ day.label }}</option>
+          </select>
+          <label class="time-filter">
+            Dès
+            <input v-model="after" type="time" aria-label="Dès quelle heure" />
+          </label>
+          <select v-model="selectedCinema" aria-label="Cinéma">
+            <option value="">Tous les cinémas</option>
+            <option v-for="c in cinemas" :key="c._id" :value="c._id">{{ shortName(c.name) }}</option>
+          </select>
+          <select v-model="selectedFormat" aria-label="Format">
+            <option value="">Tous les formats</option>
+            <option v-for="f in formats" :key="f" :value="f">{{ f }}</option>
+          </select>
+          <button v-if="whenWhereSet" type="button" class="text-action" @click="resetWhenWhere">
+            Réinitialiser
+          </button>
+        </div>
+      </div>
+    </template>
 
     <p v-if="status === 'error'" class="error" role="alert">
       Impossible de charger les films.
@@ -209,7 +236,7 @@
 
 <script setup>
 import { imageFailed, imageOk } from '@/utils/images'
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, nextTick } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getMovies, getCinemas, getUpcomingShowtimes, getComingSoon } from '../services/api.js'
@@ -279,6 +306,26 @@ const genres = computed(() => ['Tous', FAVORITES, ...new Set(movies.value.flatMa
 const whenWhereSet = computed(() =>
   Boolean(selectedDay.value || afterMinutes.value || selectedCinema.value || selectedFormat.value),
 )
+const activeFilters = computed(
+  () => [selectedDay.value, afterMinutes.value, selectedCinema.value, selectedFormat.value].filter(Boolean).length,
+)
+
+// panneau des filtres (téléphone) : le focus y entre à l'ouverture et revient au bouton à la fermeture
+// shortcut: la page derrière défile encore quand le panneau est ouvert ; bloquer le défilement si ça gêne
+const sheetOpen = ref(false)
+const sheet = ref(null)
+const sheetToggle = ref(null)
+const openSheet = async () => {
+  sheetOpen.value = true
+  await nextTick()
+  sheet.value?.focus()
+}
+const closeSheet = () => {
+  if (!sheetOpen.value) return
+  sheetOpen.value = false
+  sheetToggle.value?.focus()
+}
+
 const resetWhenWhere = () => {
   selectedDay.value = ''
   after.value = ''
@@ -430,7 +477,7 @@ th {
   padding: 0 34px 0 14px;
   background-color: var(--surface);
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -440,7 +487,7 @@ th {
 .filters input {
   padding: 0 14px;
   cursor: text;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .time-filter {
@@ -528,16 +575,15 @@ img.backdrop.loaded {
   padding: 28px var(--pad);
 }
 
-.lead-info h2 {
-  font-size: 24px;
-  letter-spacing: -0.01em;
+.lead-info {
+  --fs-h2: clamp(32px, 5vw, 44px); /* le film en vedette : un titre d'affiche */
 }
 
 .rating {
-  font-size: 30px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 40px;
   color: var(--accent);
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .unit {
@@ -562,9 +608,9 @@ img.backdrop.loaded {
   align-items: center;
   height: var(--control-height);
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--text);
-  color: var(--on-light);
+  color: var(--on-ink);
   font-weight: 500;
   text-decoration: none;
   transition:
@@ -693,7 +739,27 @@ td.num {
 td.score {
   padding-right: 12px;
   color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+/* la liste se lit comme le programme d'un festival : 01, 02, 03… */
+tbody {
+  counter-reset: film;
+}
+
+tbody tr {
+  counter-increment: film;
+}
+
+.identity::before {
+  content: counter(film, decimal-leading-zero) / '';
+  display: block;
+  margin-bottom: 2px;
+  color: var(--accent);
+  font-size: var(--fs-small);
   font-weight: 600;
+  letter-spacing: 0.1em;
 }
 
 th:last-child {
@@ -724,7 +790,9 @@ th:last-child {
 
 .identity a {
   color: var(--text);
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.1;
   text-decoration: none;
 }
 
@@ -956,6 +1024,17 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+.filters-toggle,
+.sheet-head,
+.sheet-backdrop {
+  display: none;
+}
+
+/* ordinateur : le panneau n'existe pas, les filtres restent une rangée */
+.sheet {
+  display: contents;
+}
+
 /* tablet and phone */
 @media (max-width: 900px) {
   .columns {
@@ -966,10 +1045,6 @@ a:focus-visible {
 @media (max-width: 640px) {
   .home {
     padding: 20px 16px 48px;
-  }
-
-  h1 {
-    font-size: 22px;
   }
 
   .feature {
@@ -1008,15 +1083,112 @@ a:focus-visible {
     display: none;
   }
 
+  .filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-height);
+    margin-bottom: var(--gap);
+    padding: 0 16px;
+    background: none;
+    border: 1px solid var(--text);
+    border-radius: var(--radius-control);
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .filters-toggle:active {
+    transform: scale(0.97);
+  }
+
+  .sheet {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+    background: var(--ground);
+    border-top: 1px solid var(--text);
+    transform: translateY(100%);
+    visibility: hidden; /* fermé : hors de portée du clavier et des lecteurs d'écran */
+    /* fermeture plus rapide que l'ouverture ; visibility attend la fin du glissement */
+    transition:
+      transform 220ms var(--ease-out),
+      visibility 0s 220ms;
+  }
+
+  .sheet.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 320ms var(--ease-drawer);
+  }
+
+  .sheet:focus {
+    outline: none;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+  }
+
+  .sheet-done {
+    padding: 8px 0 8px 16px;
+    background: none;
+    border: 0;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .sheet-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 25;
+    inset: 0;
+    background: rgb(22 19 15 / 0.35);
+    transition: opacity 200ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .sheet .filters {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+  }
+
   .filters select,
   .time-filter {
-    flex: 1 1 calc(50% - 5px);
+    width: 100%;
     min-width: 0;
   }
 
   .time-filter input {
     flex: 1;
     min-width: 0;
+  }
+
+  .identity a {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet.open {
+    transition: visibility 0s; /* pas de glissement : le panneau apparaît, sans bouger */
   }
 
   .phone-only {

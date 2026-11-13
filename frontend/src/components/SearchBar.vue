@@ -44,7 +44,7 @@ input {
   padding: 0 14px 0 38px;
   background: var(--surface);
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
 }

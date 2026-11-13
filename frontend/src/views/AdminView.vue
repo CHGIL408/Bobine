@@ -270,9 +270,9 @@ a:focus-visible {
   height: 40px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--text);
-  color: var(--on-light);
+  color: var(--on-ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -376,7 +376,7 @@ a:focus-visible {
   padding: 0 14px;
   background: none;
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--negative);
   font: inherit;
   font-size: 13px;
