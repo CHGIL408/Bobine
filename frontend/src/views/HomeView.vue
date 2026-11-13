@@ -718,8 +718,11 @@ img.backdrop.loaded {
   margin: 22px 0 8px;
 }
 
+/* les rangées gardent 12 px de marge pour leur fond au survol ; le tableau déborde d'autant
+   pour que les affiches s'alignent sur les pastilles et la recherche */
 table {
-  width: 100%;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
   border-collapse: collapse;
 }
 
@@ -773,6 +776,10 @@ td.score {
   padding-right: 12px;
   color: var(--accent);
   font-weight: 700;
+}
+
+th:first-child {
+  padding-left: 12px;
 }
 
 th:last-child {
