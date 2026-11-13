@@ -236,7 +236,7 @@
 
 <script setup>
 import { imageFailed, imageOk } from '@/utils/images'
-import { onMounted, ref, computed, nextTick } from 'vue'
+import { onMounted, onDeactivated, ref, computed, nextTick } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getMovies, getCinemas, getUpcomingShowtimes, getComingSoon } from '../services/api.js'
@@ -320,6 +320,8 @@ const openSheet = async () => {
   await nextTick()
   sheet.value?.focus()
 }
+// l'accueil reste en mémoire (KeepAlive) : retour arrière avec le panneau ouvert, il ne doit pas l'être encore au retour
+onDeactivated(() => (sheetOpen.value = false))
 const closeSheet = () => {
   if (!sheetOpen.value) return
   sheetOpen.value = false
@@ -658,7 +660,10 @@ img.backdrop.loaded {
   margin-bottom: -1px;
   color: var(--idle);
   font: inherit;
-  font-weight: 500;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase; /* onglets en petites capitales espacées, comme la navigation */
   cursor: pointer;
   transition: color 150ms ease;
 }
@@ -853,7 +858,7 @@ tr:has(a:focus-visible) {
 .bar {
   display: block;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-thumb);
   background: var(--raised);
 }
 

@@ -20,10 +20,16 @@
 
 ## Fonctionnalités
 
+### Design
+- Style « affiche de festival » : papier crème, encre noire, un seul rouge pour les notes et les formats, titres en Instrument Serif et texte en Inter.
+- Sur téléphone, la navigation est une barre d'onglets en bas de l'écran (zone sûre de l'iPhone respectée).
+- Animations courtes et utiles seulement (appui, panneau, fondu des images), réduites quand le système le demande.
+
 ### Accueil
 - Films ayant au moins une séance à venir. Le mieux noté est mis en vedette avec sa prochaine séance, et il figure aussi en tête de la liste.
 - Filtres par jour, par heure (à partir d'une heure précise), par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…). Recherche par titre et filtre par genre.
-- Tri de la liste par note ou de A à Z.
+- Sur téléphone, les filtres s'ouvrent dans un panneau qui monte du bas ; le bouton **Filtres** indique combien sont actifs.
+- Tri de la liste par note ou de A à Z. La liste est numérotée comme le programme d'un festival.
 - Prochaines heures de chaque film avec le format de salle (« STD » quand il n'est pas précisé).
 - **Bientôt à l'affiche** : les 12 prochaines sorties au Canada les plus attendues selon TMDB.
   - Chaque film ouvre sa propre page sur le site : résumé, bande-annonce et date de sortie, sans favori ni séances avant sa sortie.

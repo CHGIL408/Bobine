@@ -346,9 +346,9 @@ p {
 .bar {
   display: block;
   width: 70%;
-  height: 24px;
-  margin: 4px 0;
-  border-radius: 6px;
+  height: 0.8em; /* hauteur d'une ligne du titre d'affiche */
+  margin: 0.1em 0;
+  border-radius: var(--radius-thumb);
   background: var(--raised);
 }
 
@@ -366,7 +366,7 @@ img.poster.loaded {
   width: 220px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--radius-thumb);
   background: var(--raised);
   display: block;
 }
@@ -379,10 +379,10 @@ img.poster.loaded {
 }
 
 .rating {
-  font-size: 30px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 40px;
   color: var(--accent);
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .unit {
@@ -427,7 +427,10 @@ img.poster.loaded {
   margin-bottom: -1px;
   color: var(--idle);
   font: inherit;
-  font-weight: 500;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase; /* onglets en petites capitales espacées, comme la navigation */
   cursor: pointer;
   transition: color 150ms ease;
 }
@@ -723,12 +726,8 @@ button:focus-visible {
     grid-row: span 3;
   }
 
-  h1 {
-    font-size: 22px;
-  }
-
   .rating {
-    font-size: 24px;
+    font-size: 32px;
   }
 
   .synopsis,

@@ -254,7 +254,7 @@ input {
   padding: 0 14px;
   background: var(--ground);
   border: 1px solid var(--control);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
 }
@@ -409,6 +409,11 @@ code {
 
   .row {
     flex-direction: column;
+  }
+
+  /* en colonne, flex: 1 jouerait sur la hauteur et écraserait le champ */
+  .row input {
+    flex: none;
   }
 }
 </style>

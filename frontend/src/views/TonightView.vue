@@ -244,8 +244,9 @@ p {
 
 .block-title {
   margin: 28px 0 0;
-  font-size: var(--fs-section);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
 }
 
 .hour {
@@ -254,9 +255,11 @@ p {
 
 .hour-label {
   margin: 0 0 4px;
-  color: var(--faint);
-  font-size: var(--fs-small);
-  font-weight: 500;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .rows,
@@ -395,7 +398,7 @@ button:focus-visible {
 .bar {
   display: block;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-thumb);
   background: var(--surface);
 }
 
@@ -431,10 +434,6 @@ button:focus-visible {
 @media (max-width: 640px) {
   .page {
     padding: 20px 16px 48px;
-  }
-
-  h1 {
-    font-size: 22px;
   }
 
   .row,

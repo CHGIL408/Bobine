@@ -378,7 +378,7 @@ p {
   display: block;
   height: 12px;
   margin-bottom: 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-thumb);
   background: var(--surface);
 }
 
@@ -476,10 +476,6 @@ button:focus-visible {
 @media (max-width: 640px) {
   .page {
     padding: 20px 16px 48px;
-  }
-
-  h1 {
-    font-size: 22px;
   }
 }
 </style>

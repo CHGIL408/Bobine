@@ -119,9 +119,5 @@ a {
   .page {
     padding: 20px 16px 48px;
   }
-
-  h1 {
-    font-size: 22px;
-  }
 }
 </style>

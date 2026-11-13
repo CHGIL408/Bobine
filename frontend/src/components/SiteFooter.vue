@@ -47,8 +47,15 @@ const year = new Date().getFullYear()
 .brand {
   margin: 0;
   color: var(--text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+
+.brand .muted {
+  font-family: var(--font);
   font-size: var(--fs-body);
-  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .muted {
