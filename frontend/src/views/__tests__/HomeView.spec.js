@@ -54,6 +54,9 @@ const count = (w) => w.find('.count').text()
 const clickTab = (w, name) => w.findAll('.catalogue .tabs button').find((b) => b.text() === name).trigger('click')
 const search = (w, text) => w.find('input[type=search]').setValue(text)
 const choose = (w, label, value) => w.find(`[aria-label="${label}"]`).setValue(value)
+const pick = (w, group, text) =>
+  w.findAll(`[aria-label="${group}"] button`).find((b) => b.text().includes(text)).trigger('click')
+const setHour = (w, minutes) => w.find('[aria-label="Dès quelle heure"]').setValue(minutes)
 
 describe('HomeView', () => {
   beforeEach(() => {
@@ -127,14 +130,15 @@ describe('HomeView', () => {
 
   it("propose les jours qui ont des séances et l'ensemble des cinémas", async () => {
     const w = await mountHome()
-    const options = (label) => w.find(`select[aria-label="${label}"]`).findAll('option').map((o) => o.text())
-    expect(options('Jour')).toEqual(['cette semaine', "aujourd'hui", 'demain', 'le mar. 3 nov.'])
-    expect(options('Cinéma')).toEqual(['dans tous les cinémas', "à l'Odeon Beauport", "à l'Odeon Ste-Foy"])
+    const days = w.findAll('[aria-label="Jour"] button').map((b) => b.attributes('aria-label'))
+    expect(days).toEqual(['Toute la semaine', "Aujourd'hui", 'Demain', 'mar. 3 nov.'])
+    const cinemas = w.findAll('[aria-label="Cinéma"] strong').map((t) => t.text())
+    expect(cinemas).toEqual(['Tous les cinémas', 'Odeon Beauport', 'Odeon Ste-Foy'])
   })
 
   it('filtre par jour', async () => {
     const w = await mountHome()
-    await choose(w, 'Jour', '2026-11-02')
+    await pick(w, 'Jour', 'Dem.')
     expect(leadTitle(w)).toBe('Inception')
     expect(w.find('.next').text()).toContain('Demain 16 h 00 · Odeon Ste-Foy')
     expect(rowTitles(w)).toEqual(['Inception', 'Oppenheimer'])
@@ -143,14 +147,17 @@ describe('HomeView', () => {
 
   it("filtre à partir d'une heure", async () => {
     const w = await mountHome()
-    await choose(w, 'Dès quelle heure', '21:00')
+    expect(w.find('.tip').text()).toBe('À toute heure')
+    await setHour(w, 21 * 60 + 30)
+    expect(w.find('.tip').text()).toBe('Dès 21 h 30')
+    expect(w.find('[aria-label="Dès quelle heure"]').attributes('aria-valuetext')).toBe('Dès 21 h 30')
     expect(leadTitle(w)).toBe('Dune : Deuxième partie')
     expect(count(w)).toBe('1 film')
-    await choose(w, 'Dès quelle heure', '22:00')
+    await setHour(w, 21 * 60 + 45)
     expect(count(w)).toBe('0 film')
-    await choose(w, 'Dès quelle heure', '')
+    await setHour(w, 9 * 60) // tout à gauche = toute heure : pas de filtre actif
     expect(count(w)).toBe('3 films')
-    expect(w.find('.filters button').exists()).toBe(false)
+    expect(w.find('.reset').exists()).toBe(false)
   })
 
   it('trie la liste de A à Z sans changer la vedette', async () => {
@@ -162,19 +169,19 @@ describe('HomeView', () => {
 
   it('filtre par cinéma', async () => {
     const w = await mountHome()
-    await choose(w, 'Cinéma', 'c1')
+    await pick(w, 'Cinéma', 'Odeon Beauport')
     expect(count(w)).toBe('3 films')
     expect(w.findAll('tbody td.times').map((td) => td.text().replaceAll('\u00a0', ' '))).toEqual(["Aujourd'hui 19 h 30", 'mar. 3 nov. 20 h 00', 'Demain 18 h 00'])
   })
 
   it('filtre par format, parmi ceux qui ont des séances', async () => {
     const w = await mountHome()
-    const options = w.find('select[aria-label="Format"]').findAll('option').map((o) => o.text())
-    expect(options).toEqual(['en tout format', 'en salle standard', 'en DBOX'])
-    await choose(w, 'Format', 'DBOX')
+    const options = w.findAll('[aria-label="Format"] button').map((b) => b.text())
+    expect(options).toEqual(['Tout format', 'Standard', 'DBOX'])
+    await pick(w, 'Format', 'DBOX')
     expect(rowTitles(w)).toEqual(['Dune : Deuxième partie'])
     expect(w.find('tbody td.times').text().replaceAll('\u00a0', ' ')).toBe("Aujourd'hui 21 h 35 DBOX")
-    await w.find('.filters button').trigger('click')
+    await w.find('.reset').trigger('click')
     expect(count(w)).toBe('3 films')
   })
 
@@ -185,8 +192,8 @@ describe('HomeView', () => {
     await toggle.trigger('click')
     expect(w.find('.sheet').classes()).toContain('open')
     expect(toggle.attributes('aria-expanded')).toBe('true')
-    await choose(w, 'Format', 'DBOX')
-    await choose(w, 'Cinéma', 'c2')
+    await pick(w, 'Format', 'DBOX')
+    await pick(w, 'Cinéma', 'Odeon Ste-Foy')
     expect(toggle.text().replace(/\s+/g, ' ')).toBe('Filtres · 2')
     await w.find('.sheet').trigger('keydown', { key: 'Escape' })
     expect(w.find('.sheet').classes()).not.toContain('open')
@@ -217,14 +224,14 @@ describe('HomeView', () => {
 
   it('affiche un message sans résultat, puis réinitialise jour, heure et cinéma', async () => {
     const w = await mountHome()
-    expect(w.find('.filters button').exists()).toBe(false)
-    await choose(w, 'Jour', '2026-11-02')
-    await choose(w, 'Dès quelle heure', '21:00')
+    expect(w.find('.reset').exists()).toBe(false)
+    await pick(w, 'Jour', 'Dem.')
+    await setHour(w, 21 * 60)
     expect(count(w)).toBe('0 film')
     expect(w.text()).toContain('Aucun film ne correspond à ces critères.')
-    await w.find('.filters button').trigger('click')
+    await w.find('.reset').trigger('click')
     expect(count(w)).toBe('3 films')
-    expect(w.find('.filters button').exists()).toBe(false)
+    expect(w.find('.reset').exists()).toBe(false)
   })
 
   it('combine genre, recherche et filtres de séance', async () => {
@@ -232,24 +239,25 @@ describe('HomeView', () => {
     await clickTab(w, 'Science-Fiction')
     await search(w, 'DUNE')
     expect(leadTitle(w)).toBe('Dune : Deuxième partie')
-    await choose(w, 'Cinéma', 'c1')
+    await pick(w, 'Cinéma', 'Odeon Beauport')
     expect(w.find('.next').text()).toContain('mar. 3 nov. 20 h 00 · Odeon Beauport')
     await clickTab(w, 'Tous')
     expect(count(w)).toBe('1 film') // la recherche « dune » est conservée
   })
 
-  it('panneau du téléphone : jours en cases et moments de la journée', async () => {
+  it('jours en cases et règle des heures au quart d’heure', async () => {
     const w = await mountHome()
-    const picks = w.find('.picks')
-    const cases = picks.findAll('.days button')
+    const cases = w.findAll('.days button')
     expect(cases.map((b) => b.text())).toEqual(['SemaineTout', 'Auj.1', 'Dem.2', 'mar.3'])
     await cases[2].trigger('click')
-    expect(count(w)).toBe('2 films')
     expect(cases[2].attributes('aria-pressed')).toBe('true')
-    await picks.findAll('button').find((b) => b.text() === 'Soir').trigger('click')
-    expect(count(w)).toBe('1 film') // seule la séance de 18 h passe ; 16 h est trop tôt
-    await picks.find('.text-action').trigger('click')
+    expect(count(w)).toBe('2 films')
+    await setHour(w, 17 * 60 + 45)
+    expect(w.find('.tip').text()).toBe('Dès 17 h 45')
+    expect(count(w)).toBe('1 film') // 18 h passe, 16 h est trop tôt
+    await w.find('.reset').trigger('click')
     expect(count(w)).toBe('3 films')
+    expect(w.find('.tip').text()).toBe('À toute heure')
   })
 
   it("montre toujours l'onglet Favoris et explique comment en ajouter", async () => {

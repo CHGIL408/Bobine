@@ -15,26 +15,7 @@
     </div>
 
     <template v-if="status === 'ready'">
-      <!-- ordinateur : les filtres se lisent comme une phrase ; chaque mot en or est un menu -->
-      <p class="filters" role="group" aria-label="Quand et où">
-        Films<template v-for="f in phrase" :key="f.label"
-          >{{ f.sep }}
-          <label class="blank">
-            <span aria-hidden="true"
-              >{{ f.options.find((o) => o.value === f.model.value)?.text
-              }}<span class="chevron"> ▾</span></span
-            >
-            <select v-model="f.model.value" :aria-label="f.label">
-              <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.text }}</option>
-            </select>
-          </label></template
-        >
-        <button v-if="whenWhereSet" type="button" class="text-action" @click="resetWhenWhere">
-          Réinitialiser
-        </button>
-      </p>
-
-      <!-- téléphone : un panneau qui monte du bas ; tout se choisit d'un toucher -->
+      <!-- téléphone : les filtres montent dans un panneau ; ordinateur : ils sont posés au-dessus du film en vedette -->
       <button
         ref="sheetToggle"
         type="button"
@@ -61,8 +42,8 @@
           <span class="sheet-title">Quand et où</span>
           <button type="button" class="sheet-done" @click="closeSheet">Terminé</button>
         </div>
-        <div class="picks">
-          <div class="days" role="group" aria-label="Jours">
+        <div class="filters">
+          <div class="days" role="group" aria-label="Jour">
             <button
               v-for="d in dayCases"
               :key="d.value"
@@ -74,18 +55,58 @@
               <small>{{ d.small }}</small><strong class="num">{{ d.big }}</strong>
             </button>
           </div>
-          <div v-for="g in pickGroups" :key="g.label" class="tabs" role="group" :aria-label="g.label">
+
+          <!-- règle des heures : tout à gauche = toute heure ; flèches du clavier au quart d'heure -->
+          <div
+            class="hour"
+            :class="{ start: hourPosition === 0, end: hourPosition === 1 }"
+            :style="{ '--p': hourPosition }"
+          >
+            <output class="tip num" aria-hidden="true">{{ afterText }}</output>
+            <input
+              v-model.number="afterSlider"
+              type="range"
+              :min="HOUR_MIN"
+              :max="HOUR_MAX"
+              step="15"
+              aria-label="Dès quelle heure"
+              :aria-valuetext="afterText"
+            />
+            <div class="ticks num" aria-hidden="true">
+              <span v-for="h in TICKS" :key="h" :style="{ '--p': (h * 60 - HOUR_MIN) / (HOUR_MAX - HOUR_MIN) }"
+                >{{ h }} h</span
+              >
+            </div>
+          </div>
+
+          <div class="places" role="group" aria-label="Cinéma">
+            <button type="button" :aria-pressed="!selectedCinema" @click="selectedCinema = ''">
+              <strong>Tous les cinémas</strong><small>{{ countCinemas(cinemas.length) }} à Québec</small>
+            </button>
             <button
-              v-for="o in g.options"
-              :key="o.value"
+              v-for="c in cinemas"
+              :key="c._id"
               type="button"
-              :aria-pressed="g.model.value === o.value"
-              @click="g.model.value = o.value"
+              :aria-pressed="selectedCinema === c._id"
+              @click="selectedCinema = c._id"
             >
-              {{ o.text }}
+              <strong>{{ shortName(c.name) }}</strong><small>{{ c.address }}</small>
             </button>
           </div>
-          <button v-if="whenWhereSet" type="button" class="text-action" @click="resetWhenWhere">
+
+          <div class="tabs formats" role="group" aria-label="Format">
+            <button
+              v-for="f in ['', ...formats]"
+              :key="f"
+              type="button"
+              :aria-pressed="selectedFormat === f"
+              @click="selectedFormat = f"
+            >
+              {{ f || 'Tout format' }}
+            </button>
+          </div>
+
+          <button v-if="whenWhereSet" type="button" class="text-action reset" @click="resetWhenWhere">
             Réinitialiser
           </button>
         </div>
@@ -396,48 +417,7 @@ const formats = computed(() =>
   ),
 )
 
-// phrase de l'ordinateur : « Films cette semaine dès 19 h, à l'Odeon Ste-Foy, en IMAX »
-const HOURS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
-const atCinema = (name) => (/^[aeiouyéèh]/i.test(name) ? `à l'${name}` : `au ${name}`)
-// "Aujourd'hui" -> "aujourd'hui", "mar. 3 nov." -> "le mar. 3 nov."
-const dayPhrase = (label) => (/^[A-Z]/.test(label) ? label.toLowerCase() : `le ${label}`)
-const phrase = computed(() => [
-  {
-    label: 'Jour',
-    sep: '',
-    model: selectedDay,
-    options: [{ value: '', text: 'cette semaine' }, ...days.value.map((d) => ({ value: d.key, text: dayPhrase(d.label) }))],
-  },
-  {
-    label: 'Dès quelle heure',
-    sep: '',
-    model: after,
-    options: [
-      { value: '', text: 'à toute heure' },
-      ...HOURS.map((h) => ({ value: `${h}:00`, text: `dès ${h} h` })),
-    ],
-  },
-  {
-    label: 'Cinéma',
-    sep: ',',
-    model: selectedCinema,
-    options: [
-      { value: '', text: 'dans tous les cinémas' },
-      ...cinemas.value.map((c) => ({ value: c._id, text: atCinema(shortName(c.name)) })),
-    ],
-  },
-  {
-    label: 'Format',
-    sep: ',',
-    model: selectedFormat,
-    options: [
-      { value: '', text: 'en tout format' },
-      ...formats.value.map((f) => ({ value: f, text: f === 'Standard' ? 'en salle standard' : `en ${f}` })),
-    ],
-  },
-])
-
-// panneau du téléphone : les jours en cases, l'heure en moments, cinémas et formats en pastilles
+// les jours en cases : « Auj. 13 », « Dem. 14 », « sam. 15 »
 const dayCases = computed(() => [
   { value: '', small: 'Semaine', big: 'Tout', name: 'Toute la semaine' },
   ...days.value.map((d) => ({
@@ -447,25 +427,23 @@ const dayCases = computed(() => [
     name: d.label,
   })),
 ])
-const MOMENTS = [
-  { value: '', text: 'Toute la journée' },
-  { value: '12:00', text: 'Après-midi' },
-  { value: '17:00', text: 'Soir' },
-  { value: '21:00', text: 'Tard' },
-]
-const pickGroups = computed(() => [
-  { label: 'Moment', model: after, options: MOMENTS },
-  {
-    label: 'Cinémas',
-    model: selectedCinema,
-    options: [{ value: '', text: 'Tous les cinémas' }, ...cinemas.value.map((c) => ({ value: c._id, text: shortName(c.name) }))],
-  },
-  {
-    label: 'Formats',
-    model: selectedFormat,
-    options: [{ value: '', text: 'Tous les formats' }, ...formats.value.map((f) => ({ value: f, text: f }))],
-  },
-])
+const countCinemas = (n) => `${n} cinéma${n > 1 ? 's' : ''}`
+
+// règle des heures, en minutes depuis minuit ; 9 h (tout à gauche) veut dire « toute heure »
+const HOUR_MIN = 9 * 60
+const HOUR_MAX = 23 * 60
+const TICKS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+const pad = (n) => String(n).padStart(2, '0')
+const afterSlider = computed({
+  get: () => afterMinutes.value || HOUR_MIN,
+  set: (v) => (after.value = v <= HOUR_MIN ? '' : `${pad(Math.floor(v / 60))}:${pad(v % 60)}`),
+})
+const afterText = computed(() => {
+  const v = afterMinutes.value
+  if (!v) return 'À toute heure'
+  return `Dès ${Math.floor(v / 60)} h${v % 60 ? ` ${pad(v % 60)}` : ''}`
+})
+const hourPosition = computed(() => (afterSlider.value - HOUR_MIN) / (HOUR_MAX - HOUR_MIN))
 
 // Séances à venir qui respectent jour, heure, cinéma et format, groupées par film (déjà triées par date)
 const afterMinutes = computed(() => {
@@ -579,57 +557,170 @@ th {
   margin-bottom: 20px;
 }
 
-/* quand et où : une phrase au-dessus du film en vedette ; chaque mot en or cache un vrai menu */
+/* quand et où : jours en cases, règle des heures, cartes des cinémas, pastilles des formats */
 .filters {
-  margin-bottom: 20px;
-  font-size: clamp(22px, 2.2vw, 30px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.days button,
+.places button {
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.days button {
+  width: 76px;
+  padding: 9px 0;
+  background: var(--surface);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.days small,
+.places small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.days strong {
+  display: block;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.3;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
-.blank {
+.days button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-ink);
+}
+
+.days button[aria-pressed='true'] small {
+  color: var(--on-ink);
+}
+
+.days button:active,
+.places button:active {
+  transform: scale(0.97);
+}
+
+/* la bulle suit le curseur ; 14 px = la moitié du curseur, pour rester au-dessus de son centre */
+.hour {
   position: relative;
-  display: inline-block;
-  white-space: nowrap;
-  color: var(--accent);
-  box-shadow: inset 0 -3px 0 rgb(255 207 107 / 0.35);
-  transition: box-shadow 150ms ease;
-}
-
-.chevron {
-  font-size: 0.5em;
-  vertical-align: 0.3em;
-}
-
-/* le menu natif, invisible, couvre le mot : clavier, lecteur d'écran et liste du système restent ceux du navigateur */
-.blank select {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  height: 100%;
-  opacity: 0;
-  font-size: 16px;
+  padding-top: 34px;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  left: calc(14px + (100% - 28px) * var(--p));
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  color: var(--on-ink);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* aux deux bouts de la règle, la bulle s'aligne sur le bord au lieu de déborder */
+.hour.start .tip {
+  left: 0;
+  transform: none;
+}
+
+.hour.end .tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.hour input {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
+.ticks {
+  position: relative;
+  height: 18px;
+  margin-top: 4px;
+  color: var(--idle);
+  font-size: 12px;
+}
+
+.ticks span {
+  position: absolute;
+  left: calc(14px + (100% - 28px) * var(--p));
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.places button {
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  text-align: left;
+}
+
+.places strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.places button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--on-ink);
+}
+
+.places button[aria-pressed='true'] small {
+  color: var(--on-ink);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .blank:hover {
-    box-shadow: inset 0 -3px 0 var(--accent);
+  .days button:not([aria-pressed='true']):hover,
+  .places button:not([aria-pressed='true']):hover {
+    background: var(--raised);
   }
 }
 
-.blank:has(select:focus-visible) {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
-  border-radius: 4px;
+/* les formats en or, pour les distinguer des genres */
+.formats button {
+  color: var(--accent);
 }
 
-.filters .text-action {
-  margin-left: 16px;
-  font-size: var(--fs-body);
-  letter-spacing: 0;
-  vertical-align: 0.3em;
+.formats button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-ink);
 }
 
 /* pas « .toolbar input » : la règle toucherait le champ de SearchBar (Vue scope seulement .toolbar) */
@@ -1154,9 +1245,9 @@ a:focus-visible {
   display: none;
 }
 
-/* ordinateur : le panneau n'existe pas, la phrase le remplace */
+/* ordinateur : le panneau n'existe pas, les filtres restent en place */
 .sheet {
-  display: none;
+  display: contents;
 }
 
 /* ordinateur : les genres sont une ligne de mots, le choisi souligné d'or (les pastilles restent au téléphone) */
@@ -1452,19 +1543,17 @@ a:focus-visible {
   }
 
   .filters {
-    display: none;
+    gap: 14px;
+    margin: 0;
   }
 
-  .picks {
+  /* téléphone : jours et cinémas défilent de côté, d'un bord à l'autre du panneau */
+  .days,
+  .places {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  /* jours en cases : le jour choisi en or, la rangée défile de côté */
-  .days {
-    display: flex;
-    gap: 8px;
+    flex-wrap: nowrap;
+    width: auto;
+    align-self: stretch;
     margin: 0 -16px;
     padding: 0 16px;
     overflow-x: auto;
@@ -1477,45 +1566,22 @@ a:focus-visible {
     width: 60px;
     padding: 8px 0;
     background: var(--raised);
-    border: 0;
-    border-radius: 12px;
-    color: var(--text);
-    font: inherit;
-    text-align: center;
-    transition: transform 160ms var(--ease-out);
-  }
-
-  .days button:active {
-    transform: scale(0.97);
-  }
-
-  .days small {
-    display: block;
-    font-size: 12px;
-    color: var(--muted);
   }
 
   .days strong {
-    display: block;
     font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
   }
 
-  .days button[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--on-ink);
+  .places button {
+    flex: none;
+    width: 168px;
+    background: var(--raised);
   }
 
-  .days button[aria-pressed='true'] small {
-    color: var(--on-ink);
+  /* une heure sur deux : 14 étiquettes ne tiennent pas sur 360 px */
+  .ticks span:nth-child(even) {
+    display: none;
   }
-
-  .picks .text-action {
-    align-self: flex-start;
-  }
-
 }
 
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
