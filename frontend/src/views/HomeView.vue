@@ -92,6 +92,7 @@
         />
         <div v-else class="backdrop placeholder" aria-hidden="true"></div>
         <div class="lead-info">
+          <span class="kicker">En vedette</span>
           <h2>{{ lead.title }}</h2>
           <p class="meta">
             {{ year(lead) }} · {{ duration(lead.duration) }} · {{ lead.genre.join(', ') }}
@@ -542,22 +543,41 @@ td.times.num {
   margin-top: 4px;
 }
 
-/* feature: the best-rated film of the current selection */
+/* feature: the best-rated film of the current selection, plein cadre ; le texte se pose sur l'image */
 .feature {
-  display: grid;
-  grid-template-columns: 7fr 5fr;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 480px;
   background: var(--surface);
   border-radius: var(--radius-card);
   overflow: hidden;
-  min-height: 360px;
+}
+
+.feature:has(.empty) {
+  min-height: 0;
 }
 
 .backdrop {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 360px;
   object-fit: cover;
   display: block;
+}
+
+/* l'image s'assombrit vers le bas et vers la gauche, là où se lit le texte */
+.feature::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(10 10 11 / 0.35), rgb(10 10 11 / 0) 30%, rgb(10 10 11 / 0.65) 62%, var(--ground)),
+    linear-gradient(90deg, rgb(10 10 11 / 0.6), rgb(10 10 11 / 0) 65%);
 }
 
 /* l'image arrive après le texte : un fondu court au lieu d'un saut */
@@ -571,19 +591,25 @@ img.backdrop.loaded {
 }
 
 .lead-info {
+  --fs-h2: clamp(34px, 5vw, 52px); /* le film en vedette : un grand titre sur l'image */
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-width: 600px;
   padding: 28px var(--pad);
 }
 
-.lead-info {
-  --fs-h2: clamp(32px, 5vw, 44px); /* le film en vedette : un titre d'affiche */
+.kicker {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .rating {
-  font-family: var(--font-display);
-  font-size: 40px;
+  font-weight: 800;
+  font-size: 28px;
   color: var(--accent);
   line-height: 1;
 }
@@ -645,41 +671,43 @@ img.backdrop.loaded {
 /* genre tabs: underline on a full-width rule */
 .tabs {
   display: flex;
-  gap: 22px;
-  border-bottom: 1px solid var(--border);
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
+/* pastilles : la choisie en blanc, les autres sur fond gris */
 .tabs button {
   flex: none;
-  padding: 0 0 10px;
-  background: none;
+  height: 36px;
+  padding: 0 16px;
+  background: var(--raised);
   border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  color: var(--idle);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   font: inherit;
-  font-size: var(--fs-small);
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase; /* onglets en petites capitales espacées, comme la navigation */
   cursor: pointer;
-  transition: color 150ms ease;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.tabs button:active {
+  transform: scale(0.97);
 }
 
 .tabs button[aria-pressed='true'] {
-  color: var(--text);
+  background: var(--text);
+  color: var(--on-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tabs button:hover {
-    color: var(--text);
+  .tabs button:not([aria-pressed='true']):hover {
+    background: var(--control);
   }
-}
-
-.tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--text);
 }
 
 .toolbar {
@@ -744,27 +772,7 @@ td.num {
 td.score {
   padding-right: 12px;
   color: var(--accent);
-  font-family: var(--font-display);
-  font-size: 22px;
-}
-
-/* la liste se lit comme le programme d'un festival : 01, 02, 03… */
-tbody {
-  counter-reset: film;
-}
-
-tbody tr {
-  counter-increment: film;
-}
-
-.identity::before {
-  content: counter(film, decimal-leading-zero) / '';
-  display: block;
-  margin-bottom: 2px;
-  color: var(--accent);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-weight: 700;
 }
 
 th:last-child {
@@ -795,9 +803,9 @@ th:last-child {
 
 .identity a {
   color: var(--text);
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.1;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
@@ -1052,13 +1060,11 @@ a:focus-visible {
     padding: 20px 16px 48px;
   }
 
+  /* téléphone : l'image en vedette touche les bords de l'écran */
   .feature {
-    grid-template-columns: 1fr;
-  }
-
-  .backdrop {
-    min-height: 0;
-    aspect-ratio: 16 / 9;
+    min-height: 460px;
+    margin: 0 -16px;
+    border-radius: 0;
   }
 
   .lead-info {
@@ -1066,7 +1072,7 @@ a:focus-visible {
   }
 
   .synopsis {
-    -webkit-line-clamp: 3;
+    display: none; /* sur l'image, le résumé serait illisible : il reste sur la page du film */
   }
 
   .toolbar {
@@ -1094,14 +1100,11 @@ a:focus-visible {
     height: var(--control-height);
     margin-bottom: var(--gap);
     padding: 0 16px;
-    background: none;
-    border: 1px solid var(--text);
-    border-radius: var(--radius-control);
+    background: var(--raised);
+    border: 0;
+    border-radius: var(--radius-pill);
     color: var(--text);
-    font-size: var(--fs-small);
     font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     transition: transform 160ms var(--ease-out);
   }
 
@@ -1114,9 +1117,9 @@ a:focus-visible {
     position: fixed;
     z-index: 30;
     inset: auto 0 0;
-    padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
-    background: var(--ground);
-    border-top: 1px solid var(--text);
+    padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
     transform: translateY(100%);
     visibility: hidden; /* fermé : hors de portée du clavier et des lecteurs d'écran */
     /* fermeture plus rapide que l'ouverture ; visibility attend la fin du glissement */
@@ -1135,6 +1138,17 @@ a:focus-visible {
     outline: none;
   }
 
+  /* poignée : le panneau se lit comme une feuille iOS */
+  .sheet::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 12px;
+    border-radius: var(--radius-pill);
+    background: var(--control);
+  }
+
   .sheet-head {
     display: flex;
     align-items: center;
@@ -1143,8 +1157,9 @@ a:focus-visible {
   }
 
   .sheet-title {
-    font-family: var(--font-display);
-    font-size: 26px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   .sheet-done {
@@ -1160,7 +1175,7 @@ a:focus-visible {
     position: fixed;
     z-index: 25;
     inset: 0;
-    background: rgb(22 19 15 / 0.35);
+    background: rgb(0 0 0 / 0.55);
     transition: opacity 200ms var(--ease-out);
 
     @starting-style {
@@ -1185,9 +1200,6 @@ a:focus-visible {
     min-width: 0;
   }
 
-  .identity a {
-    font-size: 20px;
-  }
 }
 
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {

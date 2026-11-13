@@ -9,6 +9,15 @@
 
     <template v-else>
       <section class="film" aria-labelledby="film-title">
+        <!-- décor : l'image du film, assombrie derrière la fiche -->
+        <img
+          v-if="imageOk(movie.backdrop)"
+          class="film-bg"
+          :src="movie.backdrop"
+          alt=""
+          @load="$event.target.classList.add('loaded')"
+          @error="imageFailed(movie.backdrop)"
+        />
         <img
           v-if="imageOk(movie.poster)"
           class="poster"
@@ -335,12 +344,39 @@ p {
 }
 
 .film {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 220px 1fr;
   gap: 28px;
   padding: var(--pad);
   background: var(--surface);
   border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.film-bg {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.film-bg.loaded {
+  opacity: 1;
+}
+
+/* le texte reste lisible : l'image est très assombrie, surtout à gauche où il se lit */
+.film::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(22 22 24 / 0.94), rgb(22 22 24 / 0.78) 55%, rgb(22 22 24 / 0.6));
 }
 
 .bar {
@@ -379,7 +415,7 @@ img.poster.loaded {
 }
 
 .rating {
-  font-family: var(--font-display);
+  font-weight: 800;
   font-size: 40px;
   color: var(--accent);
   line-height: 1;
@@ -412,41 +448,43 @@ img.poster.loaded {
 
 .tabs {
   display: flex;
-  gap: 22px;
-  border-bottom: 1px solid var(--border);
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
+/* pastilles : la choisie en blanc, les autres sur fond gris */
 .tabs button {
   flex: none;
-  padding: 0 0 10px;
-  background: none;
+  height: 36px;
+  padding: 0 16px;
+  background: var(--raised);
   border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  color: var(--idle);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   font: inherit;
-  font-size: var(--fs-small);
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase; /* onglets en petites capitales espacées, comme la navigation */
   cursor: pointer;
-  transition: color 150ms ease;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.tabs button:active {
+  transform: scale(0.97);
 }
 
 .tabs button[aria-pressed='true'] {
-  color: var(--text);
+  background: var(--text);
+  color: var(--on-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tabs button:hover {
-    color: var(--text);
+  .tabs button:not([aria-pressed='true']):hover {
+    background: var(--control);
   }
-}
-
-.tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--text);
 }
 
 ul {
