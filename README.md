@@ -28,8 +28,8 @@
 
 ### Accueil
 - Films ayant au moins une séance à venir. Le mieux noté est mis en vedette avec sa prochaine séance, et il figure aussi en tête de la liste.
-- Filtres par jour, par heure (à partir d'une heure précise), par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…). Recherche par titre et filtre par genre.
-- Sur téléphone, l'accueil s'ouvre sur l'image du film en vedette, sous le logo, et les films défilent en carrousel d'affiches. Les filtres s'ouvrent dans un panneau qui monte du bas ; le bouton **Filtres** indique combien sont actifs.
+- Filtres par jour, par heure (à partir d'une heure pile), par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…). Sur ordinateur, ils se lisent comme une phrase : « Films **aujourd'hui** **dès 19 h**, **à l'IMAX aux Galeries de la Capitale**, **en tout format** » ; chaque mot en or ouvre son menu. Recherche par titre et filtre par genre (une ligne de mots, le genre choisi souligné d'or).
+- Sur téléphone, l'accueil s'ouvre sur l'image du film en vedette, sous le logo, et les films défilent en carrousel d'affiches. Les filtres s'ouvrent dans un panneau qui monte du bas, où tout se choisit d'un toucher : les jours en cases, l'heure en moments (après-midi dès 12 h, soir dès 17 h, tard dès 21 h), les cinémas et les formats en pastilles ; le bouton **Filtres** indique combien sont actifs.
 - Tri de la liste par note ou de A à Z.
 - Prochaines heures de chaque film ; seuls les formats spéciaux (IMAX, DBOX, UltraAVX…) sont nommés à côté de l'heure. Une même heure jouée dans deux cinémas n'apparaît qu'une fois.
 - **Bientôt à l'affiche** : les 12 prochaines sorties au Canada les plus attendues selon TMDB.

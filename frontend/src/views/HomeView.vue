@@ -15,7 +15,26 @@
     </div>
 
     <template v-if="status === 'ready'">
-      <!-- téléphone : les filtres vivent dans un panneau qui monte du bas ; ordinateur : une rangée de menus -->
+      <!-- ordinateur : les filtres se lisent comme une phrase ; chaque mot en or est un menu -->
+      <p class="filters" role="group" aria-label="Quand et où">
+        Films<template v-for="f in phrase" :key="f.label"
+          >{{ f.sep }}
+          <label class="blank">
+            <span aria-hidden="true"
+              >{{ f.options.find((o) => o.value === f.model.value)?.text
+              }}<span class="chevron"> ▾</span></span
+            >
+            <select v-model="f.model.value" :aria-label="f.label">
+              <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.text }}</option>
+            </select>
+          </label></template
+        >
+        <button v-if="whenWhereSet" type="button" class="text-action" @click="resetWhenWhere">
+          Réinitialiser
+        </button>
+      </p>
+
+      <!-- téléphone : un panneau qui monte du bas ; tout se choisit d'un toucher -->
       <button
         ref="sheetToggle"
         type="button"
@@ -42,23 +61,30 @@
           <span class="sheet-title">Quand et où</span>
           <button type="button" class="sheet-done" @click="closeSheet">Terminé</button>
         </div>
-        <div class="filters" role="group" aria-label="Quand et où">
-          <select v-model="selectedDay" aria-label="Jour">
-            <option value="">Cette semaine</option>
-            <option v-for="day in days" :key="day.key" :value="day.key">{{ day.label }}</option>
-          </select>
-          <label class="time-filter">
-            Dès
-            <input v-model="after" type="time" aria-label="Dès quelle heure" />
-          </label>
-          <select v-model="selectedCinema" aria-label="Cinéma">
-            <option value="">Tous les cinémas</option>
-            <option v-for="c in cinemas" :key="c._id" :value="c._id">{{ shortName(c.name) }}</option>
-          </select>
-          <select v-model="selectedFormat" aria-label="Format">
-            <option value="">Tous les formats</option>
-            <option v-for="f in formats" :key="f" :value="f">{{ f }}</option>
-          </select>
+        <div class="picks">
+          <div class="days" role="group" aria-label="Jours">
+            <button
+              v-for="d in dayCases"
+              :key="d.value"
+              type="button"
+              :aria-pressed="selectedDay === d.value"
+              :aria-label="d.name"
+              @click="selectedDay = d.value"
+            >
+              <small>{{ d.small }}</small><strong class="num">{{ d.big }}</strong>
+            </button>
+          </div>
+          <div v-for="g in pickGroups" :key="g.label" class="tabs" role="group" :aria-label="g.label">
+            <button
+              v-for="o in g.options"
+              :key="o.value"
+              type="button"
+              :aria-pressed="g.model.value === o.value"
+              @click="g.model.value = o.value"
+            >
+              {{ o.text }}
+            </button>
+          </div>
           <button v-if="whenWhereSet" type="button" class="text-action" @click="resetWhenWhere">
             Réinitialiser
           </button>
@@ -262,7 +288,7 @@ const plainRowClick = (e) =>
 const selectedGenre = ref('Tous')
 const showtimes = ref([])
 const selectedDay = ref('') // '' = toute la semaine, sinon "2026-11-01"
-const after = ref('') // "19:30" depuis le champ heure, '' = toute heure
+const after = ref('') // "19:00", '' = toute heure
 const sortBy = ref('rating')
 const selectedCinema = ref('')
 const selectedFormat = ref('')
@@ -369,6 +395,77 @@ const formats = computed(() =>
     a === 'Standard' ? -1 : b === 'Standard' ? 1 : a.localeCompare(b),
   ),
 )
+
+// phrase de l'ordinateur : « Films cette semaine dès 19 h, à l'Odeon Ste-Foy, en IMAX »
+const HOURS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+const atCinema = (name) => (/^[aeiouyéèh]/i.test(name) ? `à l'${name}` : `au ${name}`)
+// "Aujourd'hui" -> "aujourd'hui", "mar. 3 nov." -> "le mar. 3 nov."
+const dayPhrase = (label) => (/^[A-Z]/.test(label) ? label.toLowerCase() : `le ${label}`)
+const phrase = computed(() => [
+  {
+    label: 'Jour',
+    sep: '',
+    model: selectedDay,
+    options: [{ value: '', text: 'cette semaine' }, ...days.value.map((d) => ({ value: d.key, text: dayPhrase(d.label) }))],
+  },
+  {
+    label: 'Dès quelle heure',
+    sep: '',
+    model: after,
+    options: [
+      { value: '', text: 'à toute heure' },
+      ...HOURS.map((h) => ({ value: `${h}:00`, text: `dès ${h} h` })),
+    ],
+  },
+  {
+    label: 'Cinéma',
+    sep: ',',
+    model: selectedCinema,
+    options: [
+      { value: '', text: 'dans tous les cinémas' },
+      ...cinemas.value.map((c) => ({ value: c._id, text: atCinema(shortName(c.name)) })),
+    ],
+  },
+  {
+    label: 'Format',
+    sep: ',',
+    model: selectedFormat,
+    options: [
+      { value: '', text: 'en tout format' },
+      ...formats.value.map((f) => ({ value: f, text: f === 'Standard' ? 'en salle standard' : `en ${f}` })),
+    ],
+  },
+])
+
+// panneau du téléphone : les jours en cases, l'heure en moments, cinémas et formats en pastilles
+const dayCases = computed(() => [
+  { value: '', small: 'Semaine', big: 'Tout', name: 'Toute la semaine' },
+  ...days.value.map((d) => ({
+    value: d.key,
+    small: d.label === "Aujourd'hui" ? 'Auj.' : d.label === 'Demain' ? 'Dem.' : d.label.split(' ')[0],
+    big: Number(d.key.slice(8)),
+    name: d.label,
+  })),
+])
+const MOMENTS = [
+  { value: '', text: 'Toute la journée' },
+  { value: '12:00', text: 'Après-midi' },
+  { value: '17:00', text: 'Soir' },
+  { value: '21:00', text: 'Tard' },
+]
+const pickGroups = computed(() => [
+  { label: 'Moment', model: after, options: MOMENTS },
+  {
+    label: 'Cinémas',
+    model: selectedCinema,
+    options: [{ value: '', text: 'Tous les cinémas' }, ...cinemas.value.map((c) => ({ value: c._id, text: shortName(c.name) }))],
+  },
+  {
+    label: 'Formats',
+    model: selectedFormat,
+    options: [{ value: '', text: 'Tous les formats' }, ...formats.value.map((f) => ({ value: f, text: f }))],
+  },
+])
 
 // Séances à venir qui respectent jour, heure, cinéma et format, groupées par film (déjà triées par date)
 const afterMinutes = computed(() => {
@@ -482,17 +579,60 @@ th {
   margin-bottom: 20px;
 }
 
-/* quand et où : une rangée de menus au-dessus du film en vedette */
+/* quand et où : une phrase au-dessus du film en vedette ; chaque mot en or cache un vrai menu */
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: var(--gap);
+  margin-bottom: 20px;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+.blank {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--accent);
+  box-shadow: inset 0 -3px 0 rgb(255 207 107 / 0.35);
+  transition: box-shadow 150ms ease;
+}
+
+.chevron {
+  font-size: 0.5em;
+  vertical-align: 0.3em;
+}
+
+/* le menu natif, invisible, couvre le mot : clavier, lecteur d'écran et liste du système restent ceux du navigateur */
+.blank select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .blank:hover {
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+}
+
+.blank:has(select:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.filters .text-action {
+  margin-left: 16px;
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+  vertical-align: 0.3em;
 }
 
 /* pas « .toolbar input » : la règle toucherait le champ de SearchBar (Vue scope seulement .toolbar) */
-.filters :is(select, input),
 .toolbar select {
   height: var(--control-height);
   padding: 0 34px 0 14px;
@@ -505,19 +645,6 @@ th {
   transition: border-color 150ms ease;
 }
 
-.filters input {
-  padding: 0 14px;
-  cursor: text;
-  color-scheme: dark;
-}
-
-.time-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-}
-
 .toolbar-end {
   display: flex;
   align-items: center;
@@ -525,13 +652,11 @@ th {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .filters :is(select, input):hover,
   .toolbar select:hover {
     border-color: var(--faint);
   }
 }
 
-.filters :is(select, input):focus-visible,
 .toolbar select:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
@@ -1029,9 +1154,39 @@ a:focus-visible {
   display: none;
 }
 
-/* ordinateur : le panneau n'existe pas, les filtres restent une rangée */
+/* ordinateur : le panneau n'existe pas, la phrase le remplace */
 .sheet {
-  display: contents;
+  display: none;
+}
+
+/* ordinateur : les genres sont une ligne de mots, le choisi souligné d'or (les pastilles restent au téléphone) */
+@media (min-width: 641px) {
+  .catalogue .tabs {
+    gap: 4px 22px;
+  }
+
+  .catalogue .tabs button {
+    height: 32px;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    color: var(--idle);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .catalogue .tabs button[aria-pressed='true'] {
+    background: none;
+    color: var(--text);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+}
+
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .catalogue .tabs button:not([aria-pressed='true']):hover {
+    background: none;
+    color: var(--text);
+  }
 }
 
 /* tablet and phone */
@@ -1296,21 +1451,69 @@ a:focus-visible {
     }
   }
 
-  .sheet .filters {
+  .filters {
+    display: none;
+  }
+
+  .picks {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
-    margin: 0;
+    gap: 12px;
   }
 
-  .filters select,
-  .time-filter {
-    width: 100%;
-    min-width: 0;
+  /* jours en cases : le jour choisi en or, la rangée défile de côté */
+  .days {
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
 
-  .time-filter input {
-    flex: 1;
-    min-width: 0;
+  .days button {
+    flex: none;
+    width: 60px;
+    padding: 8px 0;
+    background: var(--raised);
+    border: 0;
+    border-radius: 12px;
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .days button:active {
+    transform: scale(0.97);
+  }
+
+  .days small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .days strong {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .days button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-ink);
+  }
+
+  .days button[aria-pressed='true'] small {
+    color: var(--on-ink);
+  }
+
+  .picks .text-action {
+    align-self: flex-start;
   }
 
 }
