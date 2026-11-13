@@ -284,7 +284,7 @@
 </template>
 
 <script setup>
-import { imageFailed, imageOk } from '@/utils/images'
+import { hiRes, imageFailed, imageOk } from '@/utils/images'
 import { onMounted, onDeactivated, onUnmounted, ref, computed, nextTick, watch } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
@@ -377,18 +377,26 @@ const closeSheet = () => {
 // Échap ferme le panneau où que soit le focus
 const onEscape = (e) => e.key === 'Escape' && closeSheet()
 watch(sheetOpen, (open) => window[open ? 'addEventListener' : 'removeEventListener']('keydown', onEscape))
-// Tab boucle dans le panneau : la page derrière est sous le voile
+// Tab boucle dans le panneau : la page derrière est sous le voile ; fermé (ou sur ordinateur), Tab reste libre
 const trapFocus = (e) => {
-  const items = [...sheet.value.querySelectorAll('button, select, input')]
+  if (!sheetOpen.value) return
+  // seulement ce qui se voit : un contrôle caché ne peut pas recevoir le focus
+  const items = [...sheet.value.querySelectorAll('button, select, input')].filter(
+    (el) => el.checkVisibility?.() ?? true,
+  )
   const edge = e.shiftKey ? items[0] : items.at(-1)
   if (document.activeElement === edge || document.activeElement === sheet.value) {
     e.preventDefault()
     ;(e.shiftKey ? items.at(-1) : items[0]).focus()
   }
 }
-// fenêtre élargie : le panneau devient la rangée de filtres, il n'a plus à être ouvert
+// fenêtre élargie : le panneau devient la rangée de filtres, il n'a plus à être ouvert ;
+// fenêtre rétrécie : les filtres passent dans le panneau fermé, le focus qui y était revient au bouton Filtres
 const phone = window.matchMedia('(max-width: 640px)')
-const onWiden = (e) => !e.matches && (sheetOpen.value = false)
+const onWiden = (e) => {
+  if (!e.matches) sheetOpen.value = false
+  else if (!sheetOpen.value && sheet.value?.contains(document.activeElement)) sheetToggle.value?.focus()
+}
 phone.addEventListener('change', onWiden)
 onUnmounted(() => {
   phone.removeEventListener('change', onWiden)
@@ -403,7 +411,7 @@ const resetWhenWhere = () => {
 }
 
 const days = computed(() =>
-  [...new Set(showtimes.value.map((s) => dayKey(new Date(s.datetime))))]
+  [...new Set(showtimes.value.map((s) => eveningDay(s.datetime)))]
     .sort()
     .map((key) => ({ key, label: dayLabel(key) })),
 )
@@ -427,8 +435,8 @@ const dayCases = computed(() => [
 ])
 const countCinemas = (n) => `${n} cinéma${n > 1 ? 's' : ''}`
 
-// règle des heures, en minutes depuis minuit ; 9 h (tout à gauche) veut dire « toute heure »
-const HOUR_MIN = 9 * 60
+// règle des heures, en minutes depuis minuit ; tout à gauche veut dire « toute heure », un cran plus loin c'est 10 h
+const HOUR_MIN = 9 * 60 + 45
 const HOUR_MAX = 23 * 60
 const TICKS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 const pad = (n) => String(n).padStart(2, '0')
@@ -443,6 +451,14 @@ const afterText = computed(() => {
 })
 const hourPosition = computed(() => (afterSlider.value - HOUR_MIN) / (HOUR_MAX - HOUR_MIN))
 
+// une séance à 00 h 30 fait partie de la soirée de la veille : « ce soir dès 22 h » doit la garder
+const NIGHT = 4 * 60 // avant 4 h, c'est encore la soirée précédente
+const eveningDay = (iso) => dayKey(new Date(new Date(iso).getTime() - NIGHT * 60_000))
+const eveningMinutes = (iso) => {
+  const m = minutesOfDay(iso)
+  return m < NIGHT ? m + 24 * 60 : m
+}
+
 // Séances à venir qui respectent jour, heure, cinéma et format, groupées par film (déjà triées par date)
 const afterMinutes = computed(() => {
   if (!after.value) return 0
@@ -454,8 +470,8 @@ const matchingByMovie = computed(() => {
   const byMovie = new Map()
   for (const s of showtimes.value) {
     if (new Date(s.datetime) < now) continue
-    if (selectedDay.value && dayKey(new Date(s.datetime)) !== selectedDay.value) continue
-    if (afterMinutes.value && minutesOfDay(s.datetime) < afterMinutes.value) continue
+    if (selectedDay.value && eveningDay(s.datetime) !== selectedDay.value) continue
+    if (afterMinutes.value && eveningMinutes(s.datetime) < afterMinutes.value) continue
     if (selectedCinema.value && idOf(s.cinema) !== selectedCinema.value) continue
     if (selectedFormat.value && formatOf(s) !== selectedFormat.value) continue
     const id = idOf(s.movie)
@@ -520,8 +536,6 @@ const rating = (r) =>
   !r ? '—' : r.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const duration = (d) => (d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—')
 const year = (m) => m.releaseDate?.slice(0, 4) ?? '—'
-// TMDB serves the same backdrop at higher sizes; w500 blurs at lead width
-const hiRes = (url) => url?.replace('/w500/', '/w1280/')
 </script>
 
 <style scoped>
@@ -1523,6 +1537,9 @@ a:focus-visible {
     position: fixed;
     z-index: 30;
     inset: auto 0 0;
+    max-height: calc(100dvh - 24px); /* petit écran ou grand texte : le panneau défile, Terminé reste atteignable */
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-radius: 24px 24px 0 0;

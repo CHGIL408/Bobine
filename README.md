@@ -28,7 +28,7 @@
 
 ### Accueil
 - Films ayant au moins une séance à venir. Le mieux noté est mis en vedette avec sa prochaine séance, et il figure aussi en tête de la liste.
-- Filtres par jour, par heure, par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…), sans menu déroulant : les jours en cases, une règle des heures de 10 h à 23 h dont le curseur or dit « Dès 19 h 30 » (au quart d'heure, aussi aux flèches du clavier ; tout à gauche = toute heure), les cinémas en cartes avec leur adresse, les formats en pastilles or. Recherche par titre et filtre par genre (sur ordinateur, une ligne de mots, le genre choisi souligné d'or).
+- Filtres par jour, par heure, par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…), sans menu déroulant : les jours en cases, une règle des heures de 10 h à 23 h dont le curseur or dit « Dès 19 h 30 » (au quart d'heure, aussi aux flèches du clavier ; tout à gauche = toute heure ; une séance après minuit compte dans la soirée de la veille), les cinémas en cartes avec leur adresse, les formats en pastilles or. Recherche par titre et filtre par genre (sur ordinateur, une ligne de mots, le genre choisi souligné d'or).
 - Sur téléphone, l'accueil s'ouvre sur l'image du film en vedette, sous le logo, et les films défilent en carrousel d'affiches. Les filtres s'ouvrent dans un panneau qui monte du bas, avec les mêmes contrôles (jours et cinémas défilent de côté) ; le bouton **Filtres** indique combien sont actifs.
 - Tri de la liste par note ou de A à Z.
 - Prochaines heures de chaque film ; seuls les formats spéciaux (IMAX, DBOX, UltraAVX…) sont nommés à côté de l'heure. Une même heure jouée dans deux cinémas n'apparaît qu'une fois.

@@ -260,6 +260,37 @@ describe('HomeView', () => {
     expect(w.find('.tip').text()).toBe('À toute heure')
   })
 
+  it('panneau fermé (ordinateur) : Tab sort des filtres au lieu de boucler', async () => {
+    const w = await mountHome({ attachTo: document.body })
+    const last = w.findAll('[aria-label="Format"] button').at(-1)
+    last.element.focus()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    last.element.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(false)
+    w.unmount()
+  })
+
+  it('une séance après minuit compte dans la soirée de la veille', async () => {
+    getUpcomingShowtimes.mockResolvedValue([
+      { _id: 'late', movie: 'inc', cinema: 'c1', datetime: at('2026-11-02T00:10:00') },
+    ])
+    const w = await mountHome()
+    expect(w.findAll('[aria-label="Jour"] button').map((b) => b.attributes('aria-label'))).toEqual([
+      'Toute la semaine',
+      "Aujourd'hui",
+    ])
+    await pick(w, 'Jour', 'Auj.')
+    await setHour(w, 22 * 60)
+    expect(count(w)).toBe('1 film')
+  })
+
+  it('un cran après « toute heure », la règle dit 10 h', async () => {
+    const w = await mountHome()
+    const range = w.find('[aria-label="Dès quelle heure"]')
+    await range.setValue(Number(range.attributes('min')) + 15)
+    expect(w.find('.tip').text()).toBe('Dès 10 h')
+  })
+
   it("montre toujours l'onglet Favoris et explique comment en ajouter", async () => {
     const w = await mountHome()
     expect(w.findAll('.catalogue .tabs button').map((t) => t.text()).slice(0, 2)).toEqual(['Tous', 'Favoris'])

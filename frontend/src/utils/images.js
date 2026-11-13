@@ -9,3 +9,6 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => broke
 
 export const imageOk = (url) => Boolean(url) && !broken.has(url)
 export const imageFailed = (url) => broken.add(url)
+
+// TMDB sert la même image en plus grand ; w500 est flou en pleine largeur
+export const hiRes = (url) => url?.replace('/w500/', '/w1280/')

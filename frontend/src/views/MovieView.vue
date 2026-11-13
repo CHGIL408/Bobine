@@ -11,12 +11,12 @@
       <section class="film" aria-labelledby="film-title">
         <!-- décor : l'image du film, assombrie derrière la fiche -->
         <img
-          v-if="imageOk(movie.backdrop)"
+          v-if="imageOk(hiRes(movie.backdrop))"
           class="film-bg"
-          :src="movie.backdrop"
+          :src="hiRes(movie.backdrop)"
           alt=""
           @load="$event.target.classList.add('loaded')"
-          @error="imageFailed(movie.backdrop)"
+          @error="imageFailed(hiRes(movie.backdrop))"
         />
         <img
           v-if="imageOk(movie.poster)"
@@ -158,7 +158,7 @@
 </template>
 
 <script setup>
-import { imageFailed, imageOk } from '@/utils/images'
+import { hiRes, imageFailed, imageOk } from '@/utils/images'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMovie, getShowtimes, getTmdbMovie } from '@/services/api'
