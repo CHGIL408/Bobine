@@ -73,9 +73,6 @@
 
 h1 {
   margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .updated {
@@ -89,8 +86,6 @@ section {
 }
 
 h2 {
-  font-size: 18px;
-  font-weight: 600;
   margin-bottom: 8px;
 }
 

@@ -33,6 +33,9 @@ const SHOWTIMES = [
 ]
 
 const push = vi.fn()
+// jsdom n'a pas matchMedia : on garde le dernier écouteur pour simuler une fenêtre élargie
+let mediaChange
+window.matchMedia = () => ({ addEventListener: (_, fn) => (mediaChange = fn), removeEventListener() {} })
 const mountHome = async (options = {}) => {
   const wrapper = mount(HomeView, {
     ...options,
@@ -188,6 +191,27 @@ describe('HomeView', () => {
     await w.find('.sheet').trigger('keydown', { key: 'Escape' })
     expect(w.find('.sheet').classes()).not.toContain('open')
     expect(document.activeElement).toBe(toggle.element) // le focus revient au bouton
+    w.unmount()
+  })
+
+  it('le panneau est un dialogue : Tab y boucle, Échap ferme d’ailleurs, élargir la fenêtre le ferme', async () => {
+    const w = await mountHome({ attachTo: document.body })
+    await w.find('.filters-toggle').trigger('click')
+    const sheet = w.find('.sheet')
+    expect(sheet.attributes('role')).toBe('dialog')
+    expect(sheet.attributes('aria-modal')).toBe('true')
+    const last = w.find('[aria-label="Format"]')
+    last.element.focus()
+    await last.trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(w.find('.sheet-done').element)
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(sheet.classes()).not.toContain('open')
+    await w.find('.filters-toggle').trigger('click')
+    mediaChange({ matches: false })
+    await flushPromises()
+    expect(sheet.classes()).not.toContain('open')
+    expect(sheet.attributes('role')).toBeUndefined()
     w.unmount()
   })
 

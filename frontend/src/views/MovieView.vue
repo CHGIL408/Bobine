@@ -308,15 +308,10 @@ const rating = computed(() =>
 }
 
 h1 {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
   margin: 0;
 }
 
 h2 {
-  font-size: var(--fs-section);
-  font-weight: 600;
   margin: 0;
 }
 
@@ -444,47 +439,6 @@ img.poster.loaded {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
-}
-
-/* ordinateur : les pastilles passent à la ligne (une rangée qui défile capterait la molette) */
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* pastilles : la choisie en blanc, les autres sur fond gris */
-.tabs button {
-  flex: none;
-  height: 36px;
-  padding: 0 16px;
-  background: var(--raised);
-  border: 0;
-  border-radius: var(--radius-pill);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    color 150ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.tabs button:active {
-  transform: scale(0.97);
-}
-
-.tabs button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--on-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tabs button:not([aria-pressed='true']):hover {
-    background: var(--control);
-  }
 }
 
 ul {
@@ -749,16 +703,6 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
-  /* téléphone : les pastilles défilent de côté, d'un bord à l'autre de l'écran */
-  .tabs {
-    flex-wrap: nowrap;
-    margin: 0 -16px;
-    padding: 0 16px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
   .page {
     padding: 16px 16px 48px;
   }

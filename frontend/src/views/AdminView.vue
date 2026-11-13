@@ -189,15 +189,10 @@ const remove = async (movie) => {
 }
 
 h1 {
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
   margin: 0;
 }
 
 h2 {
-  font-size: var(--fs-section);
-  font-weight: 600;
   margin: 0;
 }
 

@@ -33,7 +33,10 @@
         class="sheet"
         :class="{ open: sheetOpen }"
         tabindex="-1"
-        @keydown.esc="closeSheet"
+        :role="sheetOpen ? 'dialog' : undefined"
+        :aria-modal="sheetOpen ? 'true' : undefined"
+        :aria-label="sheetOpen ? 'Filtres' : undefined"
+        @keydown.tab="trapFocus"
       >
         <div class="sheet-head">
           <span class="sheet-title">Quand et où</span>
@@ -120,7 +123,7 @@
 
     <div class="columns">
       <section class="catalogue" aria-labelledby="catalogue-title">
-        <h2 id="catalogue-title" class="catalogue-title">À l'affiche</h2>
+        <h2 id="catalogue-title" class="catalogue-title visually-hidden">À l'affiche</h2>
         <div class="tabs" role="group" aria-label="Genres">
           <button
             v-for="genre in genres"
@@ -237,7 +240,7 @@
 
 <script setup>
 import { imageFailed, imageOk } from '@/utils/images'
-import { onMounted, onDeactivated, ref, computed, nextTick } from 'vue'
+import { onMounted, onDeactivated, onUnmounted, ref, computed, nextTick, watch } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getMovies, getCinemas, getUpcomingShowtimes, getComingSoon } from '../services/api.js'
@@ -304,12 +307,10 @@ const comingSoonList = computed(() => {
 const FAVORITES = 'Favoris' // toujours visible, pour qu'on sache que la fonction existe
 const genres = computed(() => ['Tous', FAVORITES, ...new Set(movies.value.flatMap((m) => m.genre))])
 
-const whenWhereSet = computed(() =>
-  Boolean(selectedDay.value || afterMinutes.value || selectedCinema.value || selectedFormat.value),
-)
 const activeFilters = computed(
   () => [selectedDay.value, afterMinutes.value, selectedCinema.value, selectedFormat.value].filter(Boolean).length,
 )
+const whenWhereSet = computed(() => activeFilters.value > 0)
 
 // panneau des filtres (téléphone) : le focus y entre à l'ouverture et revient au bouton à la fermeture
 // shortcut: la page derrière défile encore quand le panneau est ouvert ; bloquer le défilement si ça gêne
@@ -328,6 +329,26 @@ const closeSheet = () => {
   sheetOpen.value = false
   sheetToggle.value?.focus()
 }
+// Échap ferme le panneau où que soit le focus
+const onEscape = (e) => e.key === 'Escape' && closeSheet()
+watch(sheetOpen, (open) => window[open ? 'addEventListener' : 'removeEventListener']('keydown', onEscape))
+// Tab boucle dans le panneau : la page derrière est sous le voile
+const trapFocus = (e) => {
+  const items = [...sheet.value.querySelectorAll('button, select, input')]
+  const edge = e.shiftKey ? items[0] : items.at(-1)
+  if (document.activeElement === edge || document.activeElement === sheet.value) {
+    e.preventDefault()
+    ;(e.shiftKey ? items.at(-1) : items[0]).focus()
+  }
+}
+// fenêtre élargie : le panneau devient la rangée de filtres, il n'a plus à être ouvert
+const phone = window.matchMedia('(max-width: 640px)')
+const onWiden = (e) => !e.matches && (sheetOpen.value = false)
+phone.addEventListener('change', onWiden)
+onUnmounted(() => {
+  phone.removeEventListener('change', onWiden)
+  window.removeEventListener('keydown', onEscape)
+})
 
 const resetWhenWhere = () => {
   selectedDay.value = ''
@@ -437,15 +458,10 @@ const hiRes = (url) => url?.replace('/w500/', '/w1280/')
 }
 
 h1 {
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
   margin: 0;
 }
 
 h2 {
-  font-size: var(--fs-section);
-  font-weight: 600;
   margin: 0;
 }
 
@@ -491,7 +507,7 @@ th {
 .filters input {
   padding: 0 14px;
   cursor: text;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 .time-filter {
@@ -660,16 +676,6 @@ img.backdrop.loaded {
   min-width: 0;
 }
 
-/* ordinateur : le titre du catalogue ne sert qu'aux lecteurs d'écran (même effet que .visually-hidden) */
-.catalogue-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 .columns {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -679,47 +685,6 @@ img.backdrop.loaded {
 }
 
 /* genre tabs: underline on a full-width rule */
-/* ordinateur : les pastilles passent à la ligne (une rangée qui défile capterait la molette) */
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* pastilles : la choisie en blanc, les autres sur fond gris */
-.tabs button {
-  flex: none;
-  height: 36px;
-  padding: 0 16px;
-  background: var(--raised);
-  border: 0;
-  border-radius: var(--radius-pill);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    color 150ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.tabs button:active {
-  transform: scale(0.97);
-}
-
-.tabs button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--on-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tabs button:not([aria-pressed='true']):hover {
-    background: var(--control);
-  }
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -1073,16 +1038,6 @@ a:focus-visible {
 }
 
 @media (max-width: 640px) {
-  /* téléphone : les pastilles défilent de côté, d'un bord à l'autre de l'écran */
-  .tabs {
-    flex-wrap: nowrap;
-    margin: 0 -16px;
-    padding: 0 16px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
   /* téléphone : l'image en vedette ouvre la page, sous le logo ; le titre « À l'affiche » passe au catalogue */
   .home {
     position: relative;
@@ -1091,7 +1046,7 @@ a:focus-visible {
     padding: 0 16px 48px;
   }
 
-  .title-row {
+  .title-row :not([role='status']) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1100,11 +1055,23 @@ a:focus-visible {
     white-space: nowrap;
   }
 
+  .title-row:not(:has([role='status'])) {
+    margin: 0;
+  }
+
+  .title-row [role='status'] {
+    margin-top: 16px;
+  }
+
   .feature {
     order: -1;
     min-height: 470px;
     margin: -56px -16px 0; /* remonte sous l'en-tête transparent */
     border-radius: 0;
+  }
+
+  .feature:has(.empty) {
+    margin-top: 0; /* pas d'image sous l'en-tête : le message passerait sous le logo */
   }
 
   .lead-info {
@@ -1119,7 +1086,8 @@ a:focus-visible {
     right: 16px;
   }
 
-  .catalogue-title {
+  /* téléphone : le titre du catalogue devient visible */
+  .catalogue-title.visually-hidden {
     position: static;
     width: auto;
     height: auto;
@@ -1203,6 +1171,10 @@ a:focus-visible {
     background: none;
     transform: scale(0.97);
     transition: transform 160ms var(--ease-out) 80ms;
+  }
+
+  .phone-only {
+    display: block;
   }
 
   .synopsis {
@@ -1342,10 +1314,6 @@ a:focus-visible {
   .sheet,
   .sheet.open {
     transition: visibility 0s; /* pas de glissement : le panneau apparaît, sans bouger */
-  }
-
-  .phone-only {
-    display: block;
   }
 }
 </style>

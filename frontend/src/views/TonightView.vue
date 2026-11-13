@@ -198,9 +198,6 @@ const summary = computed(() => {
 
 h1 {
   margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 p {
