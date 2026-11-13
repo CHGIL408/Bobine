@@ -106,8 +106,12 @@ a:focus-visible {
 
 /* téléphone : barre d'onglets flottante en verre dépoli, à portée du pouce */
 @media (max-width: 640px) {
+  /* transparent et au-dessus de la page : sur l'accueil, l'image en vedette passe dessous */
   .topbar {
+    position: relative;
+    z-index: 2;
     height: 56px;
+    background: transparent;
   }
 
   nav {

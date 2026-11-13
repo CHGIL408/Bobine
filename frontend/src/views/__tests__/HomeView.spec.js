@@ -112,6 +112,16 @@ describe('HomeView', () => {
     expect(times).toEqual(["Aujourd'hui 19 h 30 STD", "Aujourd'hui 16 h 30 STD, 21 h 35 DBOX", 'Demain 18 h 00 STD']) // la séance de 13 h est passée
   })
 
+  it('n’affiche qu’une fois une même heure jouée dans deux cinémas', async () => {
+    getUpcomingShowtimes.mockResolvedValue([
+      { _id: 'a', movie: 'inc', cinema: 'c1', datetime: at('2026-11-01T19:30:00') },
+      { _id: 'b', movie: 'inc', cinema: 'c2', datetime: at('2026-11-01T19:30:00') },
+      { _id: 'c', movie: 'inc', cinema: 'c2', datetime: at('2026-11-01T19:30:00'), format: 'IMAX' },
+    ])
+    const w = await mountHome()
+    expect(w.find('tbody td.times').text()).toBe("Aujourd'hui 19 h 30 STD, 19 h 30 IMAX")
+  })
+
   it("propose les jours qui ont des séances et l'ensemble des cinémas", async () => {
     const w = await mountHome()
     const options = (label) => w.find(`select[aria-label="${label}"]`).findAll('option').map((o) => o.text())

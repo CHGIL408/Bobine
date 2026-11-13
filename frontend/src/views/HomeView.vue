@@ -120,7 +120,7 @@
 
     <div class="columns">
       <section class="catalogue" aria-labelledby="catalogue-title">
-        <h2 id="catalogue-title" class="visually-hidden">Tous les films</h2>
+        <h2 id="catalogue-title" class="catalogue-title">À l'affiche</h2>
         <div class="tabs" role="group" aria-label="Genres">
           <button
             v-for="genre in genres"
@@ -414,8 +414,9 @@ const nextTimes = (movie) => {
   const list = matching(movie)
   if (!list.length) return '—'
   const key = dayKey(new Date(list[0].datetime))
-  const sameDay = list.filter((s) => dayKey(new Date(s.datetime)) === key).slice(0, 3)
-  return `${dayLabel(key)} ${sameDay.map(timeWithFormat).join(', ')}`
+  // même heure et même format dans deux cinémas : une seule fois
+  const sameDay = [...new Set(list.filter((s) => dayKey(new Date(s.datetime)) === key).map(timeWithFormat))]
+  return `${dayLabel(key)} ${sameDay.slice(0, 3).join(', ')}`
 }
 
 const countLabel = (n) => `${n} film${n > 1 ? 's' : ''}`
@@ -535,8 +536,7 @@ th {
 td.times.num {
   color: var(--muted);
   padding-left: 16px;
-  text-align: left;
-  white-space: nowrap;
+  text-align: left; /* les heures passent à la ligne plutôt que d'écraser la colonne des titres */
 }
 
 .subline {
@@ -658,6 +658,16 @@ img.backdrop.loaded {
 
 .catalogue {
   min-width: 0;
+}
+
+/* ordinateur : le titre du catalogue ne sert qu'aux lecteurs d'écran (même effet que .visually-hidden) */
+.catalogue-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .columns {
@@ -1063,19 +1073,126 @@ a:focus-visible {
 }
 
 @media (max-width: 640px) {
+  /* téléphone : l'image en vedette ouvre la page, sous le logo ; le titre « À l'affiche » passe au catalogue */
   .home {
-    padding: 20px 16px 48px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px 48px;
   }
 
-  /* téléphone : l'image en vedette touche les bords de l'écran */
+  .title-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .feature {
-    min-height: 460px;
-    margin: 0 -16px;
+    order: -1;
+    min-height: 470px;
+    margin: -56px -16px 0; /* remonte sous l'en-tête transparent */
     border-radius: 0;
   }
 
   .lead-info {
     padding: 18px 16px 20px;
+  }
+
+  /* le bouton Filtres flotte en haut à droite, sur l'image, à hauteur du logo */
+  .filters-toggle {
+    position: absolute;
+    z-index: 3;
+    top: -44px;
+    right: 16px;
+  }
+
+  .catalogue-title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    margin: 0 0 12px;
+  }
+
+  .columns {
+    margin-top: 24px;
+  }
+
+  /* la liste devient un carrousel d'affiches, comme la maquette */
+  table {
+    display: block;
+    width: auto;
+    margin: 0 -16px;
+  }
+
+  tbody {
+    display: flex;
+    gap: 12px;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 16px;
+    scrollbar-width: none;
+  }
+
+  tbody tr {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: 128px;
+    border-top: 0;
+    scroll-snap-align: start;
+  }
+
+  tbody td {
+    display: block;
+    padding: 0;
+  }
+
+  td.num,
+  .identity .sub:not(.phone-only) {
+    display: none;
+  }
+
+  .thumb {
+    width: auto;
+    padding: 0;
+  }
+
+  .thumb img,
+  .thumb-ph {
+    width: 128px;
+    height: 192px;
+    border-radius: 12px;
+  }
+
+  .identity {
+    padding: 8px 0 0;
+  }
+
+  .identity a {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  .identity .sub {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  /* un appui enfonce l'affiche au lieu d'allumer un fond ; le délai laisse passer un défilement */
+  tbody tr:active {
+    background: none;
+    transform: scale(0.97);
+    transition: transform 160ms var(--ease-out) 80ms;
   }
 
   .synopsis {
@@ -1104,10 +1221,12 @@ a:focus-visible {
   .filters-toggle {
     display: inline-flex;
     align-items: center;
-    height: var(--control-height);
-    margin-bottom: var(--gap);
-    padding: 0 16px;
-    background: var(--raised);
+    height: 32px;
+    padding: 0 14px;
+    background: rgb(255 255 255 / 0.16);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    font-size: 13px;
     border: 0;
     border-radius: var(--radius-pill);
     color: var(--text);
