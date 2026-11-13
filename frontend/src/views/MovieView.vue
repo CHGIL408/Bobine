@@ -446,11 +446,11 @@ img.poster.loaded {
   margin-bottom: 14px;
 }
 
+/* ordinateur : les pastilles passent à la ligne (une rangée qui défile capterait la molette) */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 /* pastilles : la choisie en blanc, les autres sur fond gris */
@@ -749,6 +749,16 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
+  /* téléphone : les pastilles défilent de côté, d'un bord à l'autre de l'écran */
+  .tabs {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
   .page {
     padding: 16px 16px 48px;
   }
