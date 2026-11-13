@@ -26,7 +26,7 @@
       >
         Filtres<span v-if="activeFilters" class="num"> · {{ activeFilters }}</span>
       </button>
-      <div v-if="sheetOpen" class="sheet-backdrop" aria-hidden="true" @click="closeSheet"></div>
+      <div class="sheet-backdrop" :class="{ open: sheetOpen }" aria-hidden="true" @click="closeSheet"></div>
       <div
         id="filters-sheet"
         ref="sheet"
@@ -57,11 +57,7 @@
           </div>
 
           <!-- règle des heures : tout à gauche = toute heure ; flèches du clavier au quart d'heure -->
-          <div
-            class="hour"
-            :class="{ start: hourPosition === 0, end: hourPosition === 1 }"
-            :style="{ '--p': hourPosition }"
-          >
+          <div class="hour" :style="{ '--p': hourPosition }">
             <output class="tip num" aria-hidden="true">{{ afterText }}</output>
             <input
               v-model.number="afterSlider"
@@ -131,9 +127,11 @@
         </div>
       </template>
       <template v-else-if="lead">
-        <!-- fondu au premier chargement seulement : la classe loaded reste quand un filtre change l'image -->
+        <!-- :key : chaque film a sa propre image, en fondu une fois chargée ; sans lui, le nouveau titre
+             s'affichait sur l'ancienne image le temps du chargement -->
         <img
           v-if="leadImage"
+          :key="leadImage"
           class="backdrop"
           :src="leadImage"
           alt=""
@@ -620,19 +618,29 @@ th {
   transform: scale(0.97);
 }
 
-/* la bulle suit le curseur ; 14 px = la moitié du curseur, pour rester au-dessus de son centre */
+/* au doigt, l'appui attend un instant : faire défiler la rangée n'enfonce pas la case touchée */
+@media (hover: none) {
+  .days button:active,
+  .places button:active {
+    transition-delay: 80ms;
+  }
+}
+
+/* la bulle suit le curseur ; 14 px = la moitié du curseur (28 px), pour rester au-dessus de son centre */
 .hour {
   position: relative;
   width: 100%;
   padding-top: 34px;
 }
 
+/* largeur fixe : centrée sur le curseur, mais bloquée aux bords de la règle au lieu de déborder */
 .tip {
   position: absolute;
   top: 0;
-  left: calc(14px + (100% - 28px) * var(--p));
-  transform: translateX(-50%);
-  padding: 2px 10px;
+  left: clamp(0px, calc(14px + (100% - 28px) * var(--p) - 55px), calc(100% - 110px));
+  width: 110px;
+  padding: 2px 0;
+  text-align: center;
   background: var(--accent);
   border-radius: var(--radius-pill);
   color: var(--on-ink);
@@ -641,25 +649,60 @@ th {
   white-space: nowrap;
 }
 
-/* aux deux bouts de la règle, la bulle s'aligne sur le bord au lieu de déborder */
-.hour.start .tip {
-  left: 0;
-  transform: none;
-}
-
-.hour.end .tip {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
+/* curseur dessiné à 28 px : le curseur natif d'Android (16 px) est trop petit pour le doigt */
 .hour input {
   display: block;
   width: 100%;
   height: 28px;
   margin: 0;
-  accent-color: var(--accent);
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
+}
+
+.hour input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+  border-radius: var(--radius-pill);
+}
+
+/* la règle à gauche du curseur en or : un arrêt net entre deux couleurs, pas un dégradé */
+.hour input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--accent) calc(var(--p) * 100%), var(--raised) 0);
+}
+
+.hour input::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.hour input::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+}
+
+.hour input::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.hour input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .ticks {
@@ -1257,6 +1300,10 @@ a:focus-visible {
   }
 
   .catalogue .tabs button {
+    transition:
+      color 150ms ease,
+      box-shadow 150ms ease,
+      transform 160ms var(--ease-out);
     height: 32px;
     padding: 0;
     background: none;
@@ -1535,11 +1582,14 @@ a:focus-visible {
     z-index: 25;
     inset: 0;
     background: rgb(0 0 0 / 0.55);
+    opacity: 0;
+    pointer-events: none;
     transition: opacity 200ms var(--ease-out);
+  }
 
-    @starting-style {
-      opacity: 0;
-    }
+  .sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .filters {
