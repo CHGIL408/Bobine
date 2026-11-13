@@ -437,7 +437,8 @@ const nextTimes = (movie) => {
   const key = dayKey(new Date(list[0].datetime))
   // même heure et même format dans deux cinémas : une seule fois
   const sameDay = [...new Set(list.filter((s) => dayKey(new Date(s.datetime)) === key).map(timeWithFormat))]
-  return `${dayLabel(key)} ${sameDay.slice(0, 3).join(', ')}`
+  // espaces insécables : la ligne se coupe entre deux heures, jamais dans « 16 h 15 »
+  return `${dayLabel(key)} ${sameDay.slice(0, 3).map((t) => t.replaceAll(' ', '\u00a0')).join(', ')}`
 }
 
 const countLabel = (n) => `${n} film${n > 1 ? 's' : ''}`
@@ -550,6 +551,8 @@ th {
 }
 
 td.times.num {
+  width: auto;
+  white-space: normal;
   color: var(--muted);
   padding-left: 16px;
   text-align: left; /* les heures passent à la ligne plutôt que d'écraser la colonne des titres */
@@ -780,6 +783,7 @@ th:last-child {
 }
 
 .identity {
+  width: 40%; /* sinon la colonne des heures prend la place et les titres s'empilent sur 3 lignes */
   padding-left: 12px;
 }
 
@@ -1150,6 +1154,7 @@ a:focus-visible {
   }
 
   .identity {
+    width: auto;
     padding: 8px 0 0;
   }
 

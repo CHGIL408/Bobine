@@ -109,10 +109,10 @@ describe('HomeView', () => {
   it('indique la prochaine séance du film en vedette et les prochaines heures de chaque film', async () => {
     const w = await mountHome()
     expect(w.find('.next').text().replace(/\s+/g, ' ')).toBe(
-      "Prochaine séance : Aujourd'hui 19 h 30 STD · Odeon Beauport",
+      "Prochaine séance : Aujourd'hui 19 h 30 · Odeon Beauport",
     )
-    const times = w.findAll('tbody td.times').map((td) => td.text())
-    expect(times).toEqual(["Aujourd'hui 19 h 30 STD", "Aujourd'hui 16 h 30 STD, 21 h 35 DBOX", 'Demain 18 h 00 STD']) // la séance de 13 h est passée
+    const times = w.findAll('tbody td.times').map((td) => td.text().replaceAll('\u00a0', ' '))
+    expect(times).toEqual(["Aujourd'hui 19 h 30", "Aujourd'hui 16 h 30, 21 h 35 DBOX", 'Demain 18 h 00']) // la séance de 13 h est passée
   })
 
   it('n’affiche qu’une fois une même heure jouée dans deux cinémas', async () => {
@@ -122,7 +122,7 @@ describe('HomeView', () => {
       { _id: 'c', movie: 'inc', cinema: 'c2', datetime: at('2026-11-01T19:30:00'), format: 'IMAX' },
     ])
     const w = await mountHome()
-    expect(w.find('tbody td.times').text()).toBe("Aujourd'hui 19 h 30 STD, 19 h 30 IMAX")
+    expect(w.find('tbody td.times').text().replaceAll('\u00a0', ' ')).toBe("Aujourd'hui 19 h 30, 19 h 30 IMAX")
   })
 
   it("propose les jours qui ont des séances et l'ensemble des cinémas", async () => {
@@ -136,7 +136,7 @@ describe('HomeView', () => {
     const w = await mountHome()
     await choose(w, 'Jour', '2026-11-02')
     expect(leadTitle(w)).toBe('Inception')
-    expect(w.find('.next').text()).toContain('Demain 16 h 00 STD · Odeon Ste-Foy')
+    expect(w.find('.next').text()).toContain('Demain 16 h 00 · Odeon Ste-Foy')
     expect(rowTitles(w)).toEqual(['Inception', 'Oppenheimer'])
     expect(count(w)).toBe('2 films')
   })
@@ -164,7 +164,7 @@ describe('HomeView', () => {
     const w = await mountHome()
     await choose(w, 'Cinéma', 'c1')
     expect(count(w)).toBe('3 films')
-    expect(w.findAll('tbody td.times').map((td) => td.text())).toEqual(["Aujourd'hui 19 h 30 STD", 'mar. 3 nov. 20 h 00 STD', 'Demain 18 h 00 STD'])
+    expect(w.findAll('tbody td.times').map((td) => td.text().replaceAll('\u00a0', ' '))).toEqual(["Aujourd'hui 19 h 30", 'mar. 3 nov. 20 h 00', 'Demain 18 h 00'])
   })
 
   it('filtre par format, parmi ceux qui ont des séances', async () => {
@@ -173,7 +173,7 @@ describe('HomeView', () => {
     expect(options).toEqual(['Tous les formats', 'Standard', 'DBOX'])
     await choose(w, 'Format', 'DBOX')
     expect(rowTitles(w)).toEqual(['Dune : Deuxième partie'])
-    expect(w.find('tbody td.times').text()).toBe("Aujourd'hui 21 h 35 DBOX")
+    expect(w.find('tbody td.times').text().replaceAll('\u00a0', ' ')).toBe("Aujourd'hui 21 h 35 DBOX")
     await w.find('.filters button').trigger('click')
     expect(count(w)).toBe('3 films')
   })
@@ -233,7 +233,7 @@ describe('HomeView', () => {
     await search(w, 'DUNE')
     expect(leadTitle(w)).toBe('Dune : Deuxième partie')
     await choose(w, 'Cinéma', 'c1')
-    expect(w.find('.next').text()).toContain('mar. 3 nov. 20 h 00 STD · Odeon Beauport')
+    expect(w.find('.next').text()).toContain('mar. 3 nov. 20 h 00 · Odeon Beauport')
     await clickTab(w, 'Tous')
     expect(count(w)).toBe('1 film') // la recherche « dune » est conservée
   })
