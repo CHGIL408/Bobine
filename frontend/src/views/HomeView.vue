@@ -271,6 +271,41 @@
         </li>
       </ul>
     </section>
+
+    <!-- ce qu'est Bobine, pour qui arrive ici la première fois ; les cinémas viennent des données -->
+    <section class="about" aria-labelledby="about-title">
+      <div class="about-intro">
+        <h2 id="about-title">Bobine, c'est quoi ?</h2>
+        <p>
+          Les films à l'affiche et les séances des cinémas de Québec, réunis sur une seule page. Choisissez un film, un
+          jour ou une heure : vous voyez tout de suite où et quand le voir.
+        </p>
+      </div>
+      <dl class="about-facts">
+        <div>
+          <dt>Des horaires à jour</dt>
+          <dd>
+            Les séances sont relevées chaque matin<template v-if="cinemaNames">, pour {{ cinemaNames }}</template>.
+            Vérifiez quand même sur le site du cinéma avant de partir.
+          </dd>
+        </div>
+        <div>
+          <dt>Tout sur le film</dt>
+          <dd>Résumé, bande-annonce, distribution et notes TMDB, IMDb et Rotten Tomatoes.</dd>
+        </div>
+        <div>
+          <dt>Pour ce soir</dt>
+          <dd>
+            <RouterLink to="/ce-soir">Ce soir</RouterLink> montre ce qui joue encore d'ici minuit, la prochaine séance
+            de chaque film en premier.
+          </dd>
+        </div>
+        <div>
+          <dt>Sans compte</dt>
+          <dd>Vos favoris restent dans ce navigateur : rien à créer, rien à retenir.</dd>
+        </div>
+      </dl>
+    </section>
   </main>
 </template>
 
@@ -287,6 +322,8 @@ import { useFavoritesStore } from '@/stores/favorites'
 const favorites = useFavoritesStore()
 const movies = ref([])
 const cinemas = ref([])
+// « Odeon Beauport, Odeon Ste-Foy et IMAX aux Galeries de la Capitale »
+const cinemaNames = computed(() => new Intl.ListFormat('fr', { type: 'conjunction' }).format(cinemas.value.map((c) => shortName(c.name))))
 const status = ref('loading')
 const query = ref('')
 // le lien gère déjà son clic (et Ctrl/Cmd = nouvel onglet) ; une sélection de texte n'ouvre rien
@@ -1194,6 +1231,83 @@ tr:has(a:focus-visible) {
 /* prochaines sorties : une rangée d'affiches qui défile à l'horizontale */
 .coming-soon {
   margin-top: 40px;
+}
+
+/* ce qu'est Bobine : la phrase à gauche, quatre faits à droite, sur un fond un cran plus clair */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 48px;
+  margin-top: 56px;
+  padding: 32px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.about h2 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+
+.about-intro p {
+  max-width: 42ch;
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.about-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin: 0;
+}
+
+.about-facts dt {
+  font-weight: 700;
+}
+
+.about-facts dd {
+  margin: 4px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.about-facts a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-facts a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* tablette et téléphone : la phrase au-dessus, les faits l'un sous l'autre */
+@media (max-width: 900px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .about {
+    margin-top: 40px;
+    padding: 24px 20px;
+  }
+
+  .about h2 {
+    font-size: 24px;
+  }
+
+  .about-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
 }
 
 .coming-soon ul {

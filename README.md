@@ -33,6 +33,7 @@
 - Tri de la liste par note ou de A à Z.
 - Prochaines heures de chaque film ; seuls les formats spéciaux (IMAX, DBOX, UltraAVX…) sont nommés à côté de l'heure. Une même heure jouée dans deux cinémas n'apparaît qu'une fois.
 - **Bientôt à l'affiche** : les 12 prochaines sorties au Canada les plus attendues selon TMDB.
+- **Bobine, c'est quoi ?** : en bas de l'accueil, une phrase sur le but du site et quatre repères (horaires relevés chaque matin, avec les noms des cinémas tirés des données ; fiches et notes ; la page Ce soir ; favoris sans compte).
   - Chaque film ouvre sa propre page sur le site : résumé, bande-annonce et date de sortie, sans favori ni séances avant sa sortie.
   - Les films qui ont déjà des séances sont exclus.
   - La liste est gardée 6 h en cache côté serveur.
