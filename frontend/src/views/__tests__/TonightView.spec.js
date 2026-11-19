@@ -87,6 +87,19 @@ describe('TonightView', () => {
     expect(lines(film(w, 'Dune'))).toEqual([['Odeon Beauport', ['19 h 10IMAX', '22 h 30']], ['Odeon Ste-Foy', ['20 h 00']]])
   })
 
+  it('garde cinq heures au plus par cinéma, sinon quatre et compte les autres', async () => {
+    const extra = ['20:00', '21:00', '22:00', '23:00'].map((h, i) => ({ _id: `x${i}`, movie: 'dune', cinema: 'c1', datetime: at(`2026-11-01T${h}:00`) }))
+    getUpcomingShowtimes.mockResolvedValue([...SHOWTIMES, ...extra].sort((a, b) => a.datetime.localeCompare(b.datetime)))
+    const w = await mountTonight()
+    // 5 séances : toutes, pas de « +1 »
+    expect(lines(film(w, 'Dune'))).toEqual([['Odeon Beauport', ['19 h 10IMAX', '20 h 00', '21 h 00', '22 h 00', '23 h 00']]])
+    getUpcomingShowtimes.mockResolvedValue([...SHOWTIMES, ...extra, { _id: 'x9', movie: 'dune', cinema: 'c1', datetime: at('2026-11-01T23:30:00') }]
+      .sort((a, b) => a.datetime.localeCompare(b.datetime)))
+    const six = film(await mountTonight(), 'Dune')
+    expect(lines(six)).toEqual([['Odeon Beauport', ['19 h 10IMAX', '20 h 00', '21 h 00', '22 h 00', '+2']]])
+    expect(six.find('a').attributes('aria-label')).toBe('Dune : Odeon Beauport, 19 h 10, 20 h 00, 21 h 00, 22 h 00, 23 h 00, 23 h 30')
+  })
+
   it('retire une séance commencée depuis plus de 15 min quand l’heure avance', async () => {
     const w = await mountTonight()
     vi.advanceTimersByTime(6 * 60e3) // 19 h 06 : la séance de 18 h 50 a 16 min

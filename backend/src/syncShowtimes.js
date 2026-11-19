@@ -100,10 +100,20 @@ const findOrCreateMovie = async (title, cache) => {
     movie = await Movie.findOne({ tmdbId });
     if (!movie) movie = await Movie.create({ tmdbId, ...(await getMovieById(tmdbId)) });
     else if (process.env.OMDB_API_KEY) {
-      // les notes bougent : une requête OMDb par film et par synchro (les films d'avant les notes vont chercher leur id IMDb une fois)
-      movie.imdbId ??= (await getMovieById(tmdbId)).imdbId;
-      movie.scores = (await getScores(movie.imdbId)) ?? movie.scores;
-      await movie.save();
+      // les notes bougent : une requête OMDb par film et par synchro ; une note qui échoue ne doit pas arrêter les séances
+      try {
+        if (movie.imdbId === undefined) {
+          // film d'avant les notes : son id IMDb une seule fois (null = TMDB n'en a pas, on ne redemande plus)
+          const fresh = await getMovieById(tmdbId);
+          movie.imdbId = fresh.imdbId ?? null;
+          movie.scores = fresh.scores ?? movie.scores;
+        } else if (movie.imdbId) {
+          movie.scores = (await getScores(movie.imdbId)) ?? movie.scores;
+        }
+        await movie.save();
+      } catch (err) {
+        console.log(`  notes non rafraîchies pour ${title} : ${err.message}`);
+      }
     }
   }
   cache.set(title, movie);

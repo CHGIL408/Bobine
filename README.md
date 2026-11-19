@@ -46,7 +46,7 @@
 
 ### Ce soir (`/ce-soir`)
 - Toutes les séances de maintenant à minuit, avec l'heure qu'il est : une carte par film, dans l'ordre de sa première séance.
-- Sur la carte : l'affiche, la durée, deux genres et la note IMDb, puis une ligne par cinéma avec ses heures en cases. Les formats spéciaux (IMAX, DBOX…) sont nommés en or ; la prochaine séance de la soirée est en or, une seule sur la page. Toute la carte ouvre la page du film.
+- Sur la carte : l'affiche, la durée, deux genres et la note IMDb, puis une ligne par cinéma avec ses heures en cases (cinq au plus, sinon quatre et « +N » ; toutes sur la page du film). Les formats spéciaux (IMAX, DBOX…) sont nommés en or ; la prochaine séance de la soirée est en or, une seule sur la page. Toute la carte ouvre la page du film.
 - Deux colonnes sur ordinateur, une sur tablette et téléphone ; au téléphone, les heures prennent toute la largeur de la carte sous l'affiche et le titre.
 - Les séances commencées depuis 15 min au plus restent visibles, en gris (« A commencé il y a 12 min »).
 - S'il ne reste rien ce soir, les premières séances du lendemain s'affichent.
@@ -167,7 +167,7 @@ En production, ces variables se définissent dans les variables d'environnement 
 2. Chaque titre est retrouvé sur TMDB. Le film est créé en base s'il n'y est pas encore : fiche en français, résumé anglais si le français manque. Si `OMDB_API_KEY` est définie, les notes IMDb et Rotten Tomatoes des films déjà en base sont rafraîchies à chaque synchro (une requête OMDb par film).
 3. Les séances à venir du cinéma sont remplacées, sans les doublons renvoyés par Google.
 
-**Notes IMDb et Rotten Tomatoes** : elles viennent d'[OMDb](https://www.omdbapi.com), à partir de l'identifiant IMDb que donne TMDB. Pour les remplir d'un coup sans toucher aux séances (par exemple après avoir ajouté `OMDB_API_KEY`), lancer `npm run fill-scores` dans `backend/` : une requête TMDB et une requête OMDb par film, aucune SerpApi. Ensuite, chaque synchro les rafraîchit. Un film trop récent ou inconnu d'OMDb n'a pas de note, et la page du film n'en affiche pas.
+**Notes IMDb et Rotten Tomatoes** : elles viennent d'[OMDb](https://www.omdbapi.com), à partir de l'identifiant IMDb que donne TMDB. Pour les remplir d'un coup sans toucher aux séances (par exemple après avoir ajouté `OMDB_API_KEY`), lancer `npm run fill-scores` dans `backend/` : une requête TMDB et une requête OMDb par film, aucune SerpApi. Ensuite, chaque synchro les rafraîchit. Un film en erreur chez TMDB ou OMDb est sauté sans arrêter le reste ; un film que TMDB ne relie à aucune fiche IMDb n'est plus redemandé. Un film trop récent ou inconnu d'OMDb n'a pas de note, et la page du film n'en affiche pas.
 
 Règles de sécurité des données :
 - Les séances passées sont conservées.

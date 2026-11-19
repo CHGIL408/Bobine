@@ -54,13 +54,15 @@
                 <dt>{{ c.name }}</dt>
                 <dd>
                   <span
-                    v-for="row in c.rows"
+                    v-for="row in shown(c.rows)"
                     :key="row.showtime._id"
                     class="time num"
                     :class="{ next: row.showtime._id === nextId, started: row.started }"
                   >
                     {{ time(row.showtime.datetime) }}<span v-if="special(row.showtime.format)" class="format">{{ row.showtime.format }}</span>
                   </span>
+                  <!-- les autres heures sont dans le nom du lien et sur la page du film -->
+                  <span v-if="c.rows.length > shown(c.rows).length" class="time more num">+{{ c.rows.length - shown(c.rows).length }}</span>
                 </dd>
               </template>
             </dl>
@@ -157,16 +159,16 @@ const tomorrow = computed(() => {
     .slice(0, 8)
 })
 
-const shown = computed(() => (tonight.value.length ? tonight.value : tomorrow.value))
+const eveningRows = computed(() => (tonight.value.length ? tonight.value : tomorrow.value))
 
 // la prochaine séance de la soirée, en or : une seule sur la page
-const nextId = computed(() => shown.value.find((r) => !r.started)?.showtime._id)
+const nextId = computed(() => eveningRows.value.find((r) => !r.started)?.showtime._id)
 
 // Lignes (triées par heure par l'API) -> une carte par film, une ligne par cinéma avec ses heures ;
 // films et cinémas dans l'ordre de leur première séance
 const films = computed(() => {
   const byFilm = new Map()
-  for (const row of shown.value) {
+  for (const row of eveningRows.value) {
     if (!byFilm.has(row.movie._id)) byFilm.set(row.movie._id, { movie: row.movie, cinemas: new Map(), rows: [] })
     const film = byFilm.get(row.movie._id)
     const id = idOf(row.showtime.cinema)
@@ -182,6 +184,9 @@ const films = computed(() => {
   }))
 })
 
+// un film à 15 séances ne doit pas faire une carte trois fois plus haute que les autres : 5 heures par cinéma,
+// ou 4 et « +N » (un « +1 » cacherait l'heure à la place qu'il prend)
+const shown = (rows) => (rows.length > 5 ? rows.slice(0, 4) : rows)
 const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas
 const count = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
 const duration = (d) => (d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—')
@@ -375,6 +380,10 @@ p {
 
 .time.next .format {
   color: var(--on-ink);
+}
+
+.time.more {
+  color: var(--muted);
 }
 
 .time.started {

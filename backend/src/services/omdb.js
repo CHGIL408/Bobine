@@ -15,7 +15,7 @@ const getScores = async (imdbId) => {
       imdb: Number(data.imdbRating) || null, // "N/A" -> null
       rottenTomatoes: rt ? parseInt(rt, 10) : null,
     };
-    return scores.imdb || scores.rottenTomatoes ? scores : null;
+    return scores.imdb != null || scores.rottenTomatoes != null ? scores : null; // 0 % est une vraie note
   } catch {
     return null;
   }

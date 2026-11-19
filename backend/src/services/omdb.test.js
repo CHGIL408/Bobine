@@ -23,6 +23,11 @@ test('getScores garde la note IMDb seule et renvoie null sans aucune note', asyn
   assert.strictEqual(await getScores('tt1'), null);
 });
 
+test('getScores garde un 0 % Rotten Tomatoes', async () => {
+  reply = { Response: 'True', imdbRating: 'N/A', Ratings: [{ Source: 'Rotten Tomatoes', Value: '0%' }] };
+  assert.deepStrictEqual(await getScores('tt1'), { imdb: null, rottenTomatoes: 0 });
+});
+
 test('getScores renvoie null sans id, si OMDb refuse ou plante', async () => {
   assert.strictEqual(await getScores(null), null);
   reply = { Response: 'False', Error: 'Invalid API key!' };

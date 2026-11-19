@@ -40,9 +40,9 @@
             {{ rating }}<span v-if="movie.rating" class="unit"> /10</span>
             <span v-if="movie.rating" class="logo tmdb">TMDB</span>
           </p>
-          <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes" class="scores num">
+          <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes != null" class="scores num">
             <span v-if="movie.scores.imdb" class="score"><span class="logo imdb">IMDb</span> <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
-            <span v-if="movie.scores.rottenTomatoes" class="score">
+            <span v-if="movie.scores.rottenTomatoes != null" class="score">
               <!-- comme Rotten Tomatoes : tomate fraîche à 60 % et plus, éclaboussure verte en dessous -->
               <svg v-if="movie.scores.rottenTomatoes >= 60" class="logo rt" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="14" r="8.5" fill="#fa320a" />

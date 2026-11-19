@@ -122,6 +122,8 @@ describe('MovieView', () => {
     expect((await mountView()).find('.scores').text()).toBe('IMDb 6,1')
     getMovie.mockResolvedValue({ ...MOVIE, scores: { imdb: null, rottenTomatoes: 31 } })
     expect((await mountView()).find('.rt circle').exists()).toBe(false) // sous 60 % : éclaboussure
+    getMovie.mockResolvedValue({ ...MOVIE, scores: { imdb: null, rottenTomatoes: 0 } })
+    expect((await mountView()).find('.scores').text()).toBe('Rotten Tomatoes0 %') // 0 % s'affiche
   })
 
   it('affiche la réalisation et la distribution', async () => {
