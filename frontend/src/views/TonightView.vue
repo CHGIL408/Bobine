@@ -43,30 +43,37 @@
           <div class="body">
             <div class="head">
               <h3 class="title">{{ film.movie.title }}</h3>
-              <p class="meta num">
-                <span class="piece">{{ duration(film.movie.duration) }}</span>
-                <span v-if="film.movie.genre?.length" class="piece">· {{ film.movie.genre.slice(0, 2).join(', ') }}</span>
-                <span v-if="film.movie.scores?.imdb" class="piece">· <span class="imdb-badge">IMDb</span> {{ decimal(film.movie.scores.imdb) }}</span>
+              <p v-if="film.meta.length" class="meta num">
+                <span v-for="(piece, i) in film.meta" :key="piece.text" class="piece">
+                  <template v-if="i">· </template><span v-if="piece.imdb" class="imdb-badge">IMDb</span> {{ piece.text }}
+                </span>
               </p>
             </div>
-            <dl class="cinemas">
-              <template v-for="c in film.cinemas" :key="c.id">
-                <dt>{{ c.name }}</dt>
-                <dd>
-                  <span
-                    v-for="row in shown(c.rows)"
-                    :key="row.showtime._id"
-                    class="time num"
-                    :class="{ next: row.showtime._id === nextId, started: row.started }"
-                  >
-                    {{ time(row.showtime.datetime) }}<span v-if="special(row.showtime.format)" class="format">{{ row.showtime.format }}</span>
-                  </span>
-                  <!-- les autres heures sont dans le nom du lien et sur la page du film -->
-                  <span v-if="c.rows.length > shown(c.rows).length" class="time more num">+{{ c.rows.length - shown(c.rows).length }}</span>
-                </dd>
-              </template>
-            </dl>
-            <p v-if="film.started" class="since">{{ film.started }}</p>
+            <div class="cines">
+              <div v-for="c in film.cinemas" :key="c.id" class="cine">
+                <p class="cname">{{ c.name }}</p>
+                <!-- la prochaine en grand, avec dans combien de temps -->
+                <p class="c-line num">
+                  <span class="c-next" :class="{ gold: c.first.id === nextId, started: c.first.started }">{{ time(c.first.datetime) }}</span>
+                  <span v-for="f in c.first.formats" :key="f" class="format">{{ f }}</span>
+                  <span class="c-in">{{ c.first.started || until(c.first.datetime) }}</span>
+                </p>
+                <p v-if="c.rest.length" class="c-rest num">
+                  puis
+                  <!-- le séparateur hors de .slot : la ligne peut se couper après lui -->
+                  <template v-for="(slot, i) in c.rest" :key="slot.id">
+                    <span class="slot"><b>{{ time(slot.datetime) }}</b>{{ slot.formats.map((f) => ' ' + f).join('') }}{{ i < c.rest.length - 1 ? ' ·' : '' }}</span>{{ ' ' }}
+                  </template>
+                </p>
+              </div>
+            </div>
+            <!-- un film beaucoup plus chargé que les autres : le reste est sur sa page, la carte garde la taille des autres -->
+            <RouterLink
+              v-if="film.hidden"
+              :to="`/movies/${film.movie._id}`"
+              class="more"
+              :aria-label="`Plus de séances : ${film.hidden} autres pour ${film.movie.title}`"
+            >Plus de séances</RouterLink>
           </div>
         </li>
       </ul>
@@ -164,29 +171,74 @@ const eveningRows = computed(() => (tonight.value.length ? tonight.value : tomor
 // la prochaine séance de la soirée, en or : une seule sur la page
 const nextId = computed(() => eveningRows.value.find((r) => !r.started)?.showtime._id)
 
-// Lignes (triées par heure par l'API) -> une carte par film, une ligne par cinéma avec ses heures ;
+// Une place par minute dans un cinéma : deux salles à 14 h 30 (Standard et DBOX) donnent « 14 h 30 DBOX », pas deux fois l'heure
+const slotsOf = (rows) => {
+  const slots = []
+  for (const r of rows) {
+    const format = special(r.showtime.format) ? r.showtime.format : null
+    const last = slots.at(-1)
+    if (last?.datetime === r.showtime.datetime) {
+      if (format && !last.formats.includes(format)) last.formats.push(format)
+      continue
+    }
+    slots.push({ id: r.showtime._id, datetime: r.showtime.datetime, formats: format ? [format] : [], started: r.started })
+  }
+  return slots
+}
+
+// Lignes (triées par heure par l'API) -> une carte par film, un bloc par cinéma ;
 // films et cinémas dans l'ordre de leur première séance
-const films = computed(() => {
+const grouped = computed(() => {
   const byFilm = new Map()
   for (const row of eveningRows.value) {
-    if (!byFilm.has(row.movie._id)) byFilm.set(row.movie._id, { movie: row.movie, cinemas: new Map(), rows: [] })
+    if (!byFilm.has(row.movie._id)) byFilm.set(row.movie._id, { movie: row.movie, cinemas: new Map() })
     const film = byFilm.get(row.movie._id)
     const id = idOf(row.showtime.cinema)
     if (!film.cinemas.has(id)) film.cinemas.set(id, { id, name: shortName(cinemaById.value.get(id)?.name ?? ''), rows: [] })
     film.cinemas.get(id).rows.push(row)
-    film.rows.push(row)
   }
-  return [...byFilm.values()].map((f) => ({
-    movie: f.movie,
-    cinemas: [...f.cinemas.values()],
-    started: f.rows.find((r) => r.started)?.started ?? '',
-    label: `${f.movie.title} : ${[...f.cinemas.values()].map((c) => `${c.name}, ${c.rows.map((r) => time(r.showtime.datetime)).join(', ')}`).join(' ; ')}`,
-  }))
+  return [...byFilm.values()].map((f) => ({ movie: f.movie, cinemas: [...f.cinemas.values()].map((c) => ({ ...c, slots: slotsOf(c.rows) })) }))
 })
 
-// un film à 15 séances ne doit pas faire une carte trois fois plus haute que les autres : 5 heures par cinéma,
-// ou 4 et « +N » (un « +1 » cacherait l'heure à la place qu'il prend)
-const shown = (rows) => (rows.length > 5 ? rows.slice(0, 4) : rows)
+// Autant d'heures par carte que le film ordinaire de la soirée (la médiane, de 3 à 6) : les cartes gardent la même taille,
+// un film bien plus chargé montre ses prochaines et renvoie à sa page pour le reste
+const perCard = computed(() => {
+  const totals = grouped.value.map((f) => f.cinemas.reduce((n, c) => n + c.slots.length, 0)).sort((a, b) => a - b)
+  return Math.min(6, Math.max(3, totals[Math.floor((totals.length - 1) / 2)] ?? 3))
+})
+
+const films = computed(() =>
+  grouped.value.map((f) => {
+    const all = f.cinemas.flatMap((c) => c.slots).sort((a, b) => a.datetime.localeCompare(b.datetime))
+    // chaque cinéma garde sa prochaine (on sait où le film passe), puis les suivantes dans l'ordre jusqu'au nombre de la carte ;
+    // les séances commencées restent, en gris, sans compter
+    const kept = new Set(f.cinemas.map((c) => c.slots.find((s) => !s.started)?.id).filter(Boolean))
+    for (const s of all) if (!s.started && kept.size < perCard.value) kept.add(s.id)
+    for (const s of all) if (s.started) kept.add(s.id)
+    const meta = [
+      f.movie.duration && { text: duration(f.movie.duration) },
+      f.movie.genre?.length && { text: f.movie.genre.slice(0, 2).join(', ') },
+      f.movie.scores?.imdb && { text: decimal(f.movie.scores.imdb), imdb: true },
+    ].filter(Boolean)
+    return {
+      movie: f.movie,
+      meta,
+      cinemas: f.cinemas
+        .map((c) => ({ id: c.id, name: c.name, shown: c.slots.filter((s) => kept.has(s.id)) }))
+        .filter((c) => c.shown.length)
+        .map((c) => ({ id: c.id, name: c.name, first: c.shown[0], rest: c.shown.slice(1) })),
+      hidden: all.length - kept.size,
+      label: `${f.movie.title} : ${f.cinemas.map((c) => `${c.name}, ${c.slots.map((s) => time(s.datetime)).join(', ')}`).join(' ; ')}`,
+    }
+  }),
+)
+
+// "dans 25 min", "dans 1 h 05" : l'heure qui passe (now) le met à jour
+const until = (iso) => {
+  const m = Math.max(0, Math.round((new Date(iso).getTime() - now.value.getTime()) / 60e3))
+  return m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
+}
+
 const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas
 const count = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
 // affiché seulement s'il reste des séances ce soir
@@ -222,11 +274,10 @@ p {
   letter-spacing: -0.03em;
 }
 
-/* une carte par film, deux colonnes ; chaque carte à la hauteur de son contenu */
+/* une carte par film, deux colonnes ; deux cartes voisines ont la même hauteur */
 .films {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
   gap: 14px;
   margin: 24px 0 0;
   padding: 0;
@@ -269,14 +320,11 @@ p {
   .film:has(.cover:hover) {
     background: var(--raised);
   }
-
-  .film:has(.cover:hover) .time:not(.next) {
-    background: var(--control);
-  }
 }
 
 .art {
   display: block;
+  align-self: start; /* la carte étirée à la hauteur de sa voisine ne déforme pas l'affiche */
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border-radius: 10px;
@@ -320,40 +368,36 @@ p {
   white-space: nowrap;
 }
 
-/* le cinéma au-dessus de ses heures : un nom long (IMAX aux Galeries…) ne prend pas la place des heures */
-.cinemas {
-  margin: 12px 0 0;
+/* par cinéma : la prochaine heure en grand, les suivantes en texte qui passe à la ligne */
+.cine {
+  margin-top: 12px;
 }
 
-.cinemas dt {
+.cname {
   color: var(--muted);
   font-size: 13px;
 }
 
-.cinemas dd {
+.c-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 10px;
+  align-items: baseline;
+  gap: 0 8px;
 }
 
-.cinemas dd:last-child {
-  margin-bottom: 0;
+.c-next {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.time {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius-thumb);
-  background: var(--raised);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 150ms ease;
+/* la prochaine séance de la soirée, une seule sur la page */
+.c-next.gold {
+  color: var(--accent);
+}
+
+.c-next.started {
+  color: var(--faint);
 }
 
 .format {
@@ -362,27 +406,63 @@ p {
   font-weight: 700;
 }
 
-.time.next {
-  background: var(--accent);
-  color: var(--on-ink);
-}
-
-.time.next .format {
-  color: var(--on-ink);
-}
-
-.time.more {
+.c-in {
   color: var(--muted);
+  font-size: 13px;
 }
 
-.time.started {
-  color: var(--faint);
-}
-
-.since {
-  margin-top: 10px;
+.c-rest {
   color: var(--muted);
-  font-size: var(--fs-small);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* une heure et son format restent ensemble : la ligne se coupe entre deux séances */
+.slot {
+  white-space: nowrap;
+}
+
+.c-rest b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* au-dessus du lien de la carte, en bas : la carte chargée garde la taille de ses voisines */
+.more {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin-top: auto;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out);
+}
+
+.cines:has(+ .more) {
+  margin-bottom: 14px;
+}
+
+.more:active {
+  transform: scale(0.97);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover {
+    background: var(--control);
+  }
 }
 
 .panel {
@@ -463,17 +543,18 @@ button:focus-visible {
     display: contents;
   }
 
-  .cinemas,
-  .since {
+  .cines,
+  .more {
     grid-column: 1 / -1;
   }
 
-  .cinemas {
-    margin-top: 14px;
+  .cines {
+    margin-top: 2px;
   }
 
-  .time {
-    height: 36px;
+  .more {
+    justify-self: start;
+    margin-top: 14px;
   }
 
   /* toucher : un défilement ne doit pas enfoncer la carte ; on attend un instant, comme les listes d'iOS */
@@ -488,7 +569,8 @@ button:focus-visible {
     transition: background 150ms ease;
   }
 
-  .film:has(.cover:active) {
+  .film:has(.cover:active),
+  .more:active {
     transform: none;
   }
 }
