@@ -280,7 +280,7 @@ import { onMounted, onActivated, onDeactivated, onUnmounted, ref, computed, next
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getMovies, getCinemas, getUpcomingShowtimes, getComingSoon } from '../services/api.js'
-import { calendarDay, dayKey, dayLabel, minutesOfDay, timeWithFormat } from '@/utils/time'
+import { calendarDay, dayKey, dayLabel, decimal, duration, minutesOfDay, timeWithFormat } from '@/utils/time'
 import SearchBar from '@/components/SearchBar.vue'
 import { useFavoritesStore } from '@/stores/favorites'
 
@@ -525,9 +525,7 @@ const nextTimes = (movie) => {
 
 const countLabel = (n) => `${n} film${n > 1 ? 's' : ''}`
 // TMDB met 0 quand personne n'a encore voté : pas une vraie note
-const rating = (r) =>
-  !r ? '—' : r.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const duration = (d) => (d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—')
+const rating = (r) => (!r ? '—' : decimal(r))
 const year = (m) => m.releaseDate?.slice(0, 4) ?? '—'
 </script>
 

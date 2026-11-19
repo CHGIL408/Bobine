@@ -34,14 +34,14 @@
             <template v-else><span class="bar" aria-hidden="true"></span><span class="visually-hidden">Chargement…</span></template>
           </h1>
           <p v-if="movie.title" class="meta num">
-            {{ releaseLabel }} · {{ duration }} · {{ movie.genre?.join(', ') || '—' }}
+            {{ releaseLabel }} · {{ duration(movie.duration) }} · {{ movie.genre?.join(', ') || '—' }}
           </p>
           <p v-if="movie.title" class="rating num">
             {{ rating }}<span v-if="movie.rating" class="unit"> /10</span>
             <span v-if="movie.rating" class="logo tmdb">TMDB</span>
           </p>
           <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes != null" class="scores num">
-            <span v-if="movie.scores.imdb" class="score"><span class="logo imdb">IMDb</span> <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
+            <span v-if="movie.scores.imdb" class="score"><span class="logo imdb imdb-badge">IMDb</span> <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
             <span v-if="movie.scores.rottenTomatoes != null" class="score">
               <!-- comme Rotten Tomatoes : tomate fraîche à 60 % et plus, éclaboussure verte en dessous -->
               <svg v-if="movie.scores.rottenTomatoes >= 60" class="logo rt" viewBox="0 0 24 24" aria-hidden="true">
@@ -183,7 +183,7 @@ import { getMovie, getShowtimes, getTmdbMovie } from '@/services/api'
 import { useFavoritesStore } from '@/stores/favorites'
 import { showtimeIcs, icsHref } from '@/utils/ics'
 import { websiteOf } from '@/utils/cinemas'
-import { calendarDay, dayKey, dayLabel, formatLabel, time } from '@/utils/time'
+import { calendarDay, dayKey, dayLabel, decimal, duration, formatLabel, time } from '@/utils/time'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 
 
@@ -307,11 +307,6 @@ const releaseLabel = computed(() =>
 )
 // sortie après aujourd'hui à Québec ; sans date : on ne sait pas, donc pas « pas encore sorti »
 const notOutYet = computed(() => movie.value.releaseDate?.slice(0, 10) > dayKey(new Date()))
-const duration = computed(() => {
-  const d = movie.value.duration
-  return d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—'
-})
-const decimal = (n) => n.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const rating = computed(() =>
   !movie.value.rating ? '—' : decimal(movie.value.rating), // TMDB met 0 quand personne n'a encore voté
 )
@@ -452,13 +447,11 @@ img.poster.loaded {
   flex: none;
 }
 
+/* la marque IMDb (main.css), un peu plus grande sur la fiche */
 .logo.imdb {
   padding: 1px 5px;
   border-radius: 4px;
-  background: #f5c518;
-  color: #000;
   font-size: 12px;
-  font-weight: 900;
   letter-spacing: -0.02em;
 }
 

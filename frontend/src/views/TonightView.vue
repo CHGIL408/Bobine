@@ -46,7 +46,7 @@
               <p class="meta num">
                 <span class="piece">{{ duration(film.movie.duration) }}</span>
                 <span v-if="film.movie.genre?.length" class="piece">· {{ film.movie.genre.slice(0, 2).join(', ') }}</span>
-                <span v-if="film.movie.scores?.imdb" class="piece">· <span class="imdb">IMDb</span> {{ decimal(film.movie.scores.imdb) }}</span>
+                <span v-if="film.movie.scores?.imdb" class="piece">· <span class="imdb-badge">IMDb</span> {{ decimal(film.movie.scores.imdb) }}</span>
               </p>
             </div>
             <dl class="cinemas">
@@ -80,7 +80,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getCinemas, getMovies, getUpcomingShowtimes } from '@/services/api'
-import { dayKey, formatLabel, nextDayKey, time, TRAILERS_MINUTES } from '@/utils/time'
+import { dayKey, decimal, duration, formatLabel, nextDayKey, time, TRAILERS_MINUTES } from '@/utils/time'
 
 const status = ref('loading')
 const showtimes = ref([])
@@ -189,8 +189,6 @@ const films = computed(() => {
 const shown = (rows) => (rows.length > 5 ? rows.slice(0, 4) : rows)
 const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas
 const count = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
-const duration = (d) => (d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—')
-const decimal = (n) => n.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 // affiché seulement s'il reste des séances ce soir
 const summary = computed(() => `${count(films.value.length, 'film')}, ${count(tonight.value.length, 'séance')} d’ici minuit`)
 </script>
@@ -320,15 +318,6 @@ p {
 
 .piece {
   white-space: nowrap;
-}
-
-.imdb {
-  padding: 0 4px;
-  border-radius: 3px;
-  background: #f5c518;
-  color: #000;
-  font-size: 10px;
-  font-weight: 900;
 }
 
 /* le cinéma au-dessus de ses heures : un nom long (IMAX aux Galeries…) ne prend pas la place des heures */
