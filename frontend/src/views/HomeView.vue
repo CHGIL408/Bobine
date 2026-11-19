@@ -276,7 +276,7 @@
 
 <script setup>
 import { hiRes, imageFailed, imageOk } from '@/utils/images'
-import { onMounted, onDeactivated, onUnmounted, ref, computed, nextTick, watch } from 'vue'
+import { onMounted, onActivated, onDeactivated, onUnmounted, ref, computed, nextTick, watch } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getMovies, getCinemas, getUpcomingShowtimes, getComingSoon } from '../services/api.js'
@@ -456,11 +456,13 @@ const afterMinutes = computed(() => {
   const [h, m] = after.value.split(':').map(Number)
   return h * 60 + m
 })
+// l'accueil reste en mémoire (KeepAlive) : au retour, les séances passées entre-temps disparaissent
+const now = ref(new Date())
+onActivated(() => (now.value = new Date()))
 const matchingByMovie = computed(() => {
-  const now = new Date()
   const byMovie = new Map()
   for (const s of showtimes.value) {
-    if (new Date(s.datetime) < now) continue
+    if (new Date(s.datetime) < now.value) continue
     if (selectedDay.value && eveningDay(s.datetime) !== selectedDay.value) continue
     if (afterMinutes.value && eveningMinutes(s.datetime) < afterMinutes.value) continue
     if (selectedCinema.value && idOf(s.cinema) !== selectedCinema.value) continue
