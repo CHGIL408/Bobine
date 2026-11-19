@@ -38,7 +38,7 @@
   - La liste est gardée 6 h en cache côté serveur.
 
 ### Page d'un film
-- Fiche complète : date de sortie en salle au Canada, réalisation, distribution, note TMDB, notes IMDb et Rotten Tomatoes (via OMDb, si connues) et résumé.
+- Fiche complète : date de sortie en salle au Canada, réalisation, distribution, note TMDB, notes IMDb et Rotten Tomatoes (via OMDb, si connues), chacune avec sa marque (tomate fraîche à 60 % et plus, éclaboussure verte en dessous, comme sur Rotten Tomatoes) et résumé.
 - Bande-annonce YouTube, chargée au clic via `youtube-nocookie`.
 - Séances à venir groupées par jour puis par cinéma, à l'heure de Québec.
 - Ajout d'une séance à l'agenda par un fichier `.ics`. La fin est estimée à la durée du film plus 15 min de bandes-annonces.

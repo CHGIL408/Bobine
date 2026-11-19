@@ -36,10 +36,24 @@
           <p v-if="movie.title" class="meta num">
             {{ releaseLabel }} · {{ duration }} · {{ movie.genre?.join(', ') || '—' }}
           </p>
-          <p v-if="movie.title" class="rating num">{{ rating }}<span v-if="movie.rating" class="unit"> /10</span></p>
+          <p v-if="movie.title" class="rating num">
+            {{ rating }}<span v-if="movie.rating" class="unit"> /10</span>
+            <span v-if="movie.rating" class="logo tmdb">TMDB</span>
+          </p>
           <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes" class="scores num">
-            <span v-if="movie.scores.imdb">IMDb <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
-            <span v-if="movie.scores.rottenTomatoes">Rotten Tomatoes <strong>{{ movie.scores.rottenTomatoes }}&nbsp;%</strong></span>
+            <span v-if="movie.scores.imdb" class="score"><span class="logo imdb">IMDb</span> <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
+            <span v-if="movie.scores.rottenTomatoes" class="score">
+              <!-- comme Rotten Tomatoes : tomate fraîche à 60 % et plus, éclaboussure verte en dessous -->
+              <svg v-if="movie.scores.rottenTomatoes >= 60" class="logo rt" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="14" r="8.5" fill="#fa320a" />
+                <path d="M8 5.5c1.6.4 2.8 1.3 3.4 2.6.7-1.4 2.2-2.4 4.4-2.6-.9 1.4-2.3 2.4-4 2.8L12 9.8l-.6-1.5C9.6 7.9 8.5 7 8 5.5z" fill="#00912d" />
+              </svg>
+              <svg v-else class="logo rt" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3.5c1.3 2.4 2.6 1 4 .3.1 2.1.6 3.4 3.7 3.4-1.4 1.6-1.7 3 .3 4.8-2.4.5-2.6 1.9-1.4 4.4-2.4-.7-3.4.3-3.7 3.9-1.4-2-2.8-2.3-4.6-.5-.2-2.5-1.3-3.4-4.2-2.4 1-2.2.4-3.6-2.4-4.6 2.3-1.2 2.6-2.6 1.1-4.8 2.6.4 3.9-.4 4-3 1.4 1.7 2.6 1.6 3.2-1.5z" fill="#0ac855" />
+              </svg>
+              <span class="visually-hidden">Rotten Tomatoes</span>
+              <strong>{{ movie.scores.rottenTomatoes }}&nbsp;%</strong>
+            </span>
           </p>
           <p class="synopsis">{{ movie.synopsis }}</p>
           <dl v-if="movie.director || movie.cast?.length" class="credits">
@@ -425,6 +439,44 @@ img.poster.loaded {
   gap: 4px 18px;
   color: var(--muted);
   font-size: var(--fs-small);
+}
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* les marques des notes, dessinées en CSS ou SVG : rien à charger */
+.logo {
+  flex: none;
+}
+
+.logo.imdb {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f5c518;
+  color: #000;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.logo.rt {
+  width: 20px;
+  height: 20px;
+}
+
+.logo.tmdb {
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #90cea1, #01b4e4);
+  color: #0d253f;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
 }
 
 .scores strong {
