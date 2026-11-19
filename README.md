@@ -28,7 +28,7 @@
 
 ### Accueil
 - Films ayant au moins une séance à venir. Le mieux noté est mis en vedette avec sa prochaine séance, et il figure aussi en tête de la liste.
-- Filtres par jour, par heure, par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…), sans menu déroulant : les jours en cases, une règle des heures de 10 h à 23 h dont le curseur or dit « Dès 19 h 30 » (au quart d'heure, aussi aux flèches du clavier ; tout à gauche = toute heure ; une séance après minuit compte dans la soirée de la veille), les cinémas en cartes avec leur adresse, les formats en pastilles or. Recherche par titre et filtre par genre (sur ordinateur, une ligne de mots, le genre choisi souligné d'or).
+- Filtres par jour, par heure, par cinéma et par format de salle (Standard, UltraAVX, IMAX, DBOX…), sans menu déroulant : les jours en cases, une règle des heures de 10 h à 23 h dont le curseur or dit « Dès 19 h 30 » (au quart d'heure, aussi aux flèches du clavier ; tout à gauche = toute heure ; une séance après minuit compte dans la soirée de la veille), les cinémas en cartes avec leur adresse, les formats en pastilles or. Recherche par titre et filtre par genre dans un menu déroulant (avec « Favoris »), à côté du tri.
 - Sur téléphone, l'accueil s'ouvre sur l'image du film en vedette, sous le logo, et les films défilent en carrousel d'affiches. Les filtres s'ouvrent dans un panneau qui monte du bas, avec les mêmes contrôles (jours et cinémas défilent de côté) ; le bouton **Filtres** indique combien sont actifs.
 - Tri de la liste par note ou de A à Z.
 - Prochaines heures de chaque film ; seuls les formats spéciaux (IMAX, DBOX, UltraAVX…) sont nommés à côté de l'heure. Une même heure jouée dans deux cinémas n'apparaît qu'une fois.
@@ -38,7 +38,7 @@
   - La liste est gardée 6 h en cache côté serveur.
 
 ### Page d'un film
-- Fiche complète : date de sortie en salle au Canada, réalisation, distribution, note et résumé.
+- Fiche complète : date de sortie en salle au Canada, réalisation, distribution, note TMDB, notes IMDb et Rotten Tomatoes (via OMDb, si connues) et résumé.
 - Bande-annonce YouTube, chargée au clic via `youtube-nocookie`.
 - Séances à venir groupées par jour puis par cinéma, à l'heure de Québec.
 - Ajout d'une séance à l'agenda par un fichier `.ics`. La fin est estimée à la durée du film plus 15 min de bandes-annonces.
@@ -77,7 +77,7 @@
 |--------------|------------------------------------------------------------------------------|
 | Frontend     | Vue 3 (Composition API), Vite, Vue Router, Pinia, Axios                      |
 | Backend      | Node.js, Express 5, MongoDB avec Mongoose                                    |
-| Données      | [TMDB](https://www.themoviedb.org) pour les fiches, [SerpApi](https://serpapi.com) pour les horaires Google |
+| Données      | [TMDB](https://www.themoviedb.org) pour les fiches, [OMDb](https://www.omdbapi.com) pour les notes IMDb et Rotten Tomatoes, [SerpApi](https://serpapi.com) pour les horaires Google |
 | Tests        | Vitest et Vue Test Utils (frontend), `node:test` (backend)                   |
 | CI/CD        | GitHub Actions : tests à chaque push, synchronisation quotidienne des séances |
 | Hébergement  | Frontend sur Vercel, API sur Render                                          |
@@ -90,6 +90,7 @@ backend/
     models/            Schémas Mongoose (films, cinémas, séances)
     routes/            Routes REST
     services/tmdb.js   Client TMDB (fiches, date de sortie au Canada, prochaines sorties)
+    services/omdb.js   Notes IMDb et Rotten Tomatoes (OMDb)
     syncShowtimes.js   Synchronisation quotidienne des séances
 frontend/
   src/
@@ -145,6 +146,7 @@ Variables du fichier `backend/.env` :
 | `MONGODB_URI`     | Chaîne de connexion MongoDB, **avec le nom de la base** (`…mongodb.net/bobine?…`)            |
 | `TMDB_API_KEY`    | « API Read Access Token » de TMDB (la longue chaîne `eyJ…`), et non la courte « API Key »    |
 | `SERPAPI_API_KEY` | Clé SerpApi, utilisée par `npm run sync-showtimes`                                           |
+| `OMDB_API_KEY`    | Clé gratuite [OMDb](https://www.omdbapi.com/apikey.aspx) (1 000 requêtes/jour), facultative : sans elle, pas de notes IMDb ni Rotten Tomatoes |
 | `ADMIN_API_KEY`   | Clé exigée pour toute écriture (`POST`, `DELETE`). Sans elle, les écritures sont refusées   |
 
 Pour générer une clé d'administration :
@@ -160,7 +162,7 @@ En production, ces variables se définissent dans les variables d'environnement 
 `npm run sync-showtimes` (dans `backend/`) fonctionne ainsi :
 
 1. Une recherche Google par cinéma via SerpApi donne les horaires des 7 prochains jours.
-2. Chaque titre est retrouvé sur TMDB. Le film est créé en base s'il n'y est pas encore : fiche en français, résumé anglais si le français manque.
+2. Chaque titre est retrouvé sur TMDB. Le film est créé en base s'il n'y est pas encore : fiche en français, résumé anglais si le français manque. Si `OMDB_API_KEY` est définie, les notes IMDb et Rotten Tomatoes des films déjà en base sont rafraîchies à chaque synchro (une requête OMDb par film).
 3. Les séances à venir du cinéma sont remplacées, sans les doublons renvoyés par Google.
 
 Règles de sécurité des données :
@@ -168,7 +170,7 @@ Règles de sécurité des données :
 - Si Google ne renvoie rien pour un cinéma, ses séances restent intactes.
 - Les séances dont le film n'existe plus sont supprimées.
 
-**Planification** : le workflow `.github/workflows/sync-showtimes.yml` s'exécute chaque jour vers 6 h (heure de Québec). Il peut aussi être lancé à la main depuis l'onglet **Actions** (« Run workflow »). Il a besoin des secrets `MONGODB_URI`, `TMDB_API_KEY` et `SERPAPI_API_KEY` dans **Settings › Secrets and variables › Actions**.
+**Planification** : le workflow `.github/workflows/sync-showtimes.yml` s'exécute chaque jour vers 6 h (heure de Québec). Il peut aussi être lancé à la main depuis l'onglet **Actions** (« Run workflow »). Il a besoin des secrets `MONGODB_URI`, `TMDB_API_KEY` et `SERPAPI_API_KEY` (et `OMDB_API_KEY` pour les notes) dans **Settings › Secrets and variables › Actions**.
 
 **Quota** : une recherche SerpApi par cinéma et par exécution, soit environ 90 par mois pour 3 cinémas. C'est sous la limite de 250 du plan gratuit. Une recherche identique relancée dans l'heure sort du cache et n'est pas comptée.
 
@@ -226,7 +228,7 @@ Paramètres de `GET /api/showtimes` :
 
 ## Tests et qualité
 
-- `npm test` dans `backend/` (node:test : routes, clé API, service TMDB, lecture des horaires) et dans `frontend/` (Vitest : pages, favoris, agenda .ics, géolocalisation, recherche).
+- `npm test` dans `backend/` (node:test : routes, clé API, service TMDB, notes OMDb, lecture des horaires) et dans `frontend/` (Vitest : pages, favoris, agenda .ics, géolocalisation, recherche).
 - Les tests n'utilisent ni la base ni le réseau : les modèles Mongoose, axios et l'API du frontend sont simulés.
 - Ils s'exécutent sur GitHub Actions à chaque push et pull request (`.github/workflows/tests.yml`).
 

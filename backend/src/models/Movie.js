@@ -13,6 +13,8 @@ const movieSchema = new mongoose.Schema(
     backdrop: { type: String },
     trailerKey: { type: String }, // identifiant de la vidéo YouTube
     rating: { type: Number },
+    imdbId: { type: String },
+    scores: { imdb: Number, rottenTomatoes: Number }, // OMDb, rafraîchies à chaque synchro
     tmdbId: { type: Number, unique: true },
     language: { type: String, default: 'fr' },
   },

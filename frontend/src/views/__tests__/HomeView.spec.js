@@ -51,7 +51,7 @@ const mountHome = async (options = {}) => {
 const rowTitles = (w) => w.findAll('tbody .identity a').map((a) => a.text())
 const leadTitle = (w) => w.find('.feature h2').text()
 const count = (w) => w.find('.count').text()
-const clickTab = (w, name) => w.findAll('.catalogue .tabs button').find((b) => b.text() === name).trigger('click')
+const clickTab = (w, name) => w.find('[aria-label="Genre"]').setValue(name)
 const search = (w, text) => w.find('input[type=search]').setValue(text)
 const choose = (w, label, value) => w.find(`[aria-label="${label}"]`).setValue(value)
 const pick = (w, group, text) =>
@@ -291,9 +291,9 @@ describe('HomeView', () => {
     expect(w.find('.tip').text()).toBe('Dès 10 h')
   })
 
-  it("montre toujours l'onglet Favoris et explique comment en ajouter", async () => {
+  it("montre toujours Favoris dans le menu des genres et explique comment en ajouter", async () => {
     const w = await mountHome()
-    expect(w.findAll('.catalogue .tabs button').map((t) => t.text()).slice(0, 2)).toEqual(['Tous', 'Favoris'])
+    expect(w.findAll('[aria-label="Genre"] option').map((o) => o.text()).slice(0, 2)).toEqual(['Tous les genres', 'Favoris'])
     await clickTab(w, 'Favoris')
     expect(count(w)).toBe('0 film')
     expect(w.text()).toContain("Aucun favori pour l'instant")

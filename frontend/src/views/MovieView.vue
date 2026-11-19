@@ -37,6 +37,10 @@
             {{ releaseLabel }} · {{ duration }} · {{ movie.genre?.join(', ') || '—' }}
           </p>
           <p v-if="movie.title" class="rating num">{{ rating }}<span v-if="movie.rating" class="unit"> /10</span></p>
+          <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes" class="scores num">
+            <span v-if="movie.scores.imdb">IMDb <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
+            <span v-if="movie.scores.rottenTomatoes">Rotten Tomatoes <strong>{{ movie.scores.rottenTomatoes }}&nbsp;%</strong></span>
+          </p>
           <p class="synopsis">{{ movie.synopsis }}</p>
           <dl v-if="movie.director || movie.cast?.length" class="credits">
             <template v-if="movie.director">
@@ -293,10 +297,9 @@ const duration = computed(() => {
   const d = movie.value.duration
   return d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—'
 })
+const decimal = (n) => n.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const rating = computed(() =>
-  !movie.value.rating // TMDB met 0 quand personne n'a encore voté
-    ? '—'
-    : movie.value.rating.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  !movie.value.rating ? '—' : decimal(movie.value.rating), // TMDB met 0 quand personne n'a encore voté
 )
 </script>
 
@@ -414,6 +417,20 @@ img.poster.loaded {
   font-size: 40px;
   color: var(--accent);
   line-height: 1;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.scores strong {
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 700;
 }
 
 .unit {

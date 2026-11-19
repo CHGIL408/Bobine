@@ -25,3 +25,4 @@ jobs:
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}

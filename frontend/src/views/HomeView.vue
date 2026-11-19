@@ -169,22 +169,13 @@
     <div class="columns">
       <section class="catalogue" aria-labelledby="catalogue-title">
         <h2 id="catalogue-title" class="catalogue-title visually-hidden">À l'affiche</h2>
-        <div class="tabs" role="group" aria-label="Genres">
-          <button
-            v-for="genre in genres"
-            :key="genre"
-            type="button"
-            :aria-pressed="selectedGenre === genre"
-            @click="selectedGenre = genre"
-          >
-            {{ genre }}
-          </button>
-        </div>
-
         <div class="toolbar">
           <SearchBar @search="query = $event" />
           <div v-if="status === 'ready'" class="toolbar-end">
             <span class="count num">{{ countLabel(filteredMovies.length) }}</span>
+            <select v-model="selectedGenre" aria-label="Genre">
+              <option v-for="genre in genres" :key="genre" :value="genre">{{ genre === 'Tous' ? 'Tous les genres' : genre }}</option>
+            </select>
             <select v-model="sortBy" aria-label="Trier">
               <option value="rating">Mieux notés</option>
               <option value="title">De A à Z</option>
@@ -795,6 +786,7 @@ th {
 
 .toolbar-end {
   display: flex;
+  flex-wrap: wrap; /* téléphone : le compte et les deux menus passent à la ligne plutôt que déborder */
   align-items: center;
   gap: 12px;
 }
@@ -960,7 +952,6 @@ img.backdrop.loaded {
   align-items: start;
 }
 
-/* genre tabs: underline on a full-width rule */
 .toolbar {
   display: flex;
   align-items: center;
@@ -1305,40 +1296,6 @@ a:focus-visible {
 /* ordinateur : le panneau n'existe pas, les filtres restent en place */
 .sheet {
   display: contents;
-}
-
-/* ordinateur : les genres sont une ligne de mots, le choisi souligné d'or (les pastilles restent au téléphone) */
-@media (min-width: 641px) {
-  .catalogue .tabs {
-    gap: 4px 22px;
-  }
-
-  .catalogue .tabs button {
-    transition:
-      color 150ms ease,
-      box-shadow 150ms ease,
-      transform 160ms var(--ease-out);
-    height: 32px;
-    padding: 0;
-    background: none;
-    border-radius: 0;
-    color: var(--idle);
-    font-size: 15px;
-    font-weight: 700;
-  }
-
-  .catalogue .tabs button[aria-pressed='true'] {
-    background: none;
-    color: var(--text);
-    box-shadow: inset 0 -2px 0 var(--accent);
-  }
-}
-
-@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
-  .catalogue .tabs button:not([aria-pressed='true']):hover {
-    background: none;
-    color: var(--text);
-  }
 }
 
 /* tablet and phone */
