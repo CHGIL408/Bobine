@@ -238,7 +238,9 @@ p {
   padding: 12px;
   border-radius: var(--radius-card);
   background: var(--surface);
-  transition: transform 160ms var(--ease-out);
+  transition:
+    transform 160ms var(--ease-out),
+    background 150ms ease;
 }
 
 /* le lien couvre la carte : toute la carte ouvre le film */
@@ -247,6 +249,7 @@ p {
   inset: 0;
   z-index: 1;
   border-radius: inherit;
+  -webkit-touch-callout: none; /* iOS : un appui long n'ouvre pas l'aperçu du lien, la carte se comporte comme un contrôle */
 }
 
 .cover:focus-visible {
@@ -481,9 +484,14 @@ button:focus-visible {
   }
 }
 
+/* moins d'animations : la carte ne s'enfonce plus, le changement de fond reste */
 @media (prefers-reduced-motion: reduce) {
   .film {
-    transition: none;
+    transition: background 150ms ease;
+  }
+
+  .film:has(.cover:active) {
+    transform: none;
   }
 }
 </style>
