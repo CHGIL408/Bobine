@@ -19,7 +19,8 @@
           affilié aux cinémas présentés, ni à Cineplex.
         </li>
         <li>
-          Les fiches, affiches et images viennent de TMDB. Les titres, affiches et marques
+          Les fiches, affiches et images viennent de TMDB ; les notes IMDb et Rotten Tomatoes, de
+          l'OMDb API. Les titres, affiches, notes et marques (dont IMDb et Rotten Tomatoes)
           appartiennent à leurs détenteurs. Les bandes-annonces sont lues sur YouTube et soumises à
           ses conditions.
         </li>

@@ -12,6 +12,9 @@
       Fiches des films :
       <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>.
       Ce produit utilise l'API TMDB, sans être approuvé ni certifié par TMDB.
+      Notes IMDb et Rotten Tomatoes :
+      <a href="https://www.omdbapi.com/" target="_blank" rel="noopener">OMDb</a>
+      (licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC 4.0</a>).
       Horaires : Google, via SerpApi.
     </p>
     <p class="legal">

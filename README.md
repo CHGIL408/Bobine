@@ -68,6 +68,7 @@
 
 ### Conditions et confidentialité (`/conditions`)
 - Conditions d'utilisation et politique de confidentialité sur une même page, liées depuis le pied de page avec le copyright.
+- Le pied de page cite les sources : TMDB (avec la mention exigée par son API), OMDb pour les notes IMDb et Rotten Tomatoes (données sous licence CC BY-NC 4.0, qui demande de citer la source) et Google via SerpApi pour les horaires.
 - La politique décrit ce que le site garde (favoris dans le navigateur, position jamais envoyée) et les services tiers contactés.
 
 ### Administration (`/admin`)
