@@ -15,14 +15,13 @@
       <button type="button" class="text-action" @click="load">Réessayer</button>
     </p>
 
-    <div v-else-if="status === 'loading'" class="skeleton" aria-hidden="true">
-      <div v-for="n in 2" :key="n" class="cinema">
-        <span class="bar"></span>
-        <ul class="rail">
-          <li v-for="m in 5" :key="m" class="card"><span class="art"></span></li>
-        </ul>
-      </div>
-    </div>
+    <!-- chargement : la forme des cartes, à leur taille -->
+    <ul v-else-if="status === 'loading'" class="films skeleton" aria-hidden="true">
+      <li v-for="n in 4" :key="n" class="film">
+        <span class="art"></span>
+        <span class="body"><span class="bar w-60"></span><span class="bar w-40"></span><span class="bar w-80"></span></span>
+      </li>
+    </ul>
 
     <template v-else>
       <template v-if="!tonight.length">
@@ -32,53 +31,43 @@
         </p>
         <h2 v-if="tomorrow.length" class="block-title">Demain</h2>
       </template>
+      <h2 v-else class="visually-hidden">Films de ce soir</h2>
 
-      <section
-        v-for="cinema in cinemaSections"
-        :key="cinema.id"
-        class="cinema"
-        :aria-labelledby="`cinema-${cinema.id}`"
-      >
-        <h2 :id="`cinema-${cinema.id}`" class="cinema-name">{{ cinema.name }}</h2>
-        <p class="cinema-sub num">
-          <template v-if="cinema.address">{{ cinema.address }} · </template>{{ count(cinema.total) }}
-        </p>
-        <!-- téléphone : une rangée qui défile ; ordinateur : une grille -->
-        <ul class="rail">
-          <li v-for="film in cinema.films" :key="film.movie._id" class="card">
-            <!-- toute la carte ouvre le film ; le nom du lien dit les heures que l'image montre -->
-            <RouterLink
-              :to="`/movies/${film.movie._id}`"
-              :aria-label="`${film.movie.title}, ${film.rows.map((r) => time(r.showtime.datetime)).join(', ')}`"
-            >
-              <span class="art">
-                <img
-                  v-if="imageOk(film.movie.poster)"
-                  :src="film.movie.poster"
-                  alt=""
-                  loading="lazy"
-                  @error="imageFailed(film.movie.poster)"
-                />
-                <span class="chips">
+      <ul class="films">
+        <li v-for="film in films" :key="film.movie._id" class="film">
+          <!-- toute la carte ouvre le film ; le nom du lien dit les heures qu'elle montre -->
+          <RouterLink :to="`/movies/${film.movie._id}`" :aria-label="film.label" class="cover"></RouterLink>
+          <span class="art">
+            <img v-if="imageOk(film.movie.poster)" :src="film.movie.poster" alt="" loading="lazy" @error="imageFailed(film.movie.poster)" />
+          </span>
+          <div class="body">
+            <div class="head">
+              <h3 class="title">{{ film.movie.title }}</h3>
+              <p class="meta num">
+                <span class="piece">{{ duration(film.movie.duration) }}</span>
+                <span v-if="film.movie.genre?.length" class="piece">· {{ film.movie.genre.slice(0, 2).join(', ') }}</span>
+                <span v-if="film.movie.scores?.imdb" class="piece">· <span class="imdb">IMDb</span> {{ decimal(film.movie.scores.imdb) }}</span>
+              </p>
+            </div>
+            <dl class="cinemas">
+              <template v-for="c in film.cinemas" :key="c.id">
+                <dt>{{ c.name }}</dt>
+                <dd>
                   <span
-                    v-for="row in shown(film.rows)"
+                    v-for="row in c.rows"
                     :key="row.showtime._id"
-                    class="chip num"
-                    :class="{ next: row.showtime._id === cinema.nextId, started: row.started }"
+                    class="time num"
+                    :class="{ next: row.showtime._id === nextId, started: row.started }"
                   >
-                    <span class="start">{{ time(row.showtime.datetime) }}</span>
-                    <span v-if="special(row.showtime.format)" class="format">{{ row.showtime.format }}</span>
+                    {{ time(row.showtime.datetime) }}<span v-if="special(row.showtime.format)" class="format">{{ row.showtime.format }}</span>
                   </span>
-                  <!-- les autres heures sont dans le nom du lien et sur la page du film -->
-                  <span v-if="film.rows.length > shown(film.rows).length" class="chip more num">+{{ film.rows.length - shown(film.rows).length }}</span>
-                </span>
-              </span>
-              <span class="title">{{ film.movie.title }}</span>
-              <span v-if="film.rows[0].started" class="since">{{ film.rows[0].started }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
+                </dd>
+              </template>
+            </dl>
+            <p v-if="film.started" class="since">{{ film.started }}</p>
+          </div>
+        </li>
+      </ul>
     </template>
   </main>
 </template>
@@ -168,30 +157,37 @@ const tomorrow = computed(() => {
     .slice(0, 8)
 })
 
-// Lignes (triées par heure par l'API) -> un bloc par cinéma, une carte par film avec ses heures ;
-// cinémas et films dans l'ordre de leur première séance
-const cinemaSections = computed(() => {
-  const sections = new Map()
-  for (const row of tonight.value.length ? tonight.value : tomorrow.value) {
+const shown = computed(() => (tonight.value.length ? tonight.value : tomorrow.value))
+
+// la prochaine séance de la soirée, en or : une seule sur la page
+const nextId = computed(() => shown.value.find((r) => !r.started)?.showtime._id)
+
+// Lignes (triées par heure par l'API) -> une carte par film, une ligne par cinéma avec ses heures ;
+// films et cinémas dans l'ordre de leur première séance
+const films = computed(() => {
+  const byFilm = new Map()
+  for (const row of shown.value) {
+    if (!byFilm.has(row.movie._id)) byFilm.set(row.movie._id, { movie: row.movie, cinemas: new Map(), rows: [] })
+    const film = byFilm.get(row.movie._id)
     const id = idOf(row.showtime.cinema)
-    if (!sections.has(id)) {
-      const cinema = cinemaById.value.get(id)
-      sections.set(id, { id, name: shortName(cinema?.name ?? ''), address: cinema?.address, total: 0, films: new Map(), nextId: null })
-    }
-    const section = sections.get(id)
-    section.total++
-    if (!section.nextId && !row.started) section.nextId = row.showtime._id // la prochaine séance du cinéma, en or
-    if (!section.films.has(row.movie._id)) section.films.set(row.movie._id, { movie: row.movie, rows: [] })
-    section.films.get(row.movie._id).rows.push(row)
+    if (!film.cinemas.has(id)) film.cinemas.set(id, { id, name: shortName(cinemaById.value.get(id)?.name ?? ''), rows: [] })
+    film.cinemas.get(id).rows.push(row)
+    film.rows.push(row)
   }
-  return [...sections.values()].map((s) => ({ ...s, films: [...s.films.values()] }))
+  return [...byFilm.values()].map((f) => ({
+    movie: f.movie,
+    cinemas: [...f.cinemas.values()],
+    started: f.rows.find((r) => r.started)?.started ?? '',
+    label: `${f.movie.title} : ${[...f.cinemas.values()].map((c) => `${c.name}, ${c.rows.map((r) => time(r.showtime.datetime)).join(', ')}`).join(' ; ')}`,
+  }))
 })
 
-// deux rangées de pastilles au plus, sinon elles couvrent l'affiche : 4 heures, ou 3 et « +N » (un « +1 » cacherait l'heure à la place qu'il prend)
-const shown = (rows) => (rows.length > 4 ? rows.slice(0, 3) : rows)
 const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas
-const count = (n) => `${n} séance${n > 1 ? 's' : ''}`
-const summary = computed(() => `${count(tonight.value.length)} d’ici minuit`) // affiché seulement s'il reste des séances ce soir
+const count = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
+const duration = (d) => (d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—')
+const decimal = (n) => n.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+// affiché seulement s'il reste des séances ce soir
+const summary = computed(() => `${count(films.value.length, 'film')}, ${count(tonight.value.length, 'séance')} d’ici minuit`)
 </script>
 
 <style scoped>
@@ -223,140 +219,167 @@ p {
   letter-spacing: -0.03em;
 }
 
-.cinema {
-  margin-top: 36px;
-}
-
-.cinema-name {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.cinema-sub {
-  margin: 2px 0 14px;
-  color: var(--muted);
-  font-size: var(--fs-small);
-}
-
-/* ordinateur : une grille d'affiches */
-.rail {
+/* une carte par film, deux colonnes ; chaque carte à la hauteur de son contenu */
+.films {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 20px 16px;
-  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.card a {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--text);
-  text-decoration: none;
+.film {
+  position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
   transition: transform 160ms var(--ease-out);
 }
 
-/* appui : la carte s'enfonce un peu, l'interface a entendu */
-.card a:active {
-  transform: scale(0.97);
+/* le lien couvre la carte : toute la carte ouvre le film */
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
 }
 
-.card a:focus-visible {
-  outline: none;
-}
-
-.card a:focus-visible .art {
+.cover:focus-visible {
   outline: 2px solid var(--text);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-.art {
-  position: relative;
-  display: block;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 300ms var(--ease-out);
+/* appui : la carte s'enfonce un peu, l'interface a entendu */
+.film:has(.cover:active) {
+  transform: scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .card a:hover .art img {
-    transform: scale(1.03);
+  .film:has(.cover:hover) {
+    background: var(--raised);
+  }
+
+  .film:has(.cover:hover) .time:not(.next) {
+    background: var(--control);
   }
 }
 
-/* les heures posées en bas de l'affiche, sur un dégradé qui les garde lisibles */
-.chips {
-  position: absolute;
-  inset: auto 0 0;
+.art {
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  margin: 2px 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* chaque morceau reste entier : la ligne se coupe entre la durée, les genres et la note */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+}
+
+.piece {
+  white-space: nowrap;
+}
+
+.imdb {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #f5c518;
+  color: #000;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* le cinéma au-dessus de ses heures : un nom long (IMAX aux Galeries…) ne prend pas la place des heures */
+.cinemas {
+  margin: 12px 0 0;
+}
+
+.cinemas dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cinemas dd {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 40px 8px 8px;
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+  margin: 4px 0 10px;
 }
 
-.chip {
+.cinemas dd:last-child {
+  margin-bottom: 0;
+}
+
+.time {
   display: inline-flex;
-  flex-direction: column;
-  padding: 5px 9px;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 32px;
+  padding: 0 10px;
   border-radius: var(--radius-thumb);
-  background: rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  line-height: 1.15;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 150ms ease;
 }
 
-.chip .start {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.chip .format {
+.format {
   color: var(--accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
-.chip.next {
+.time.next {
   background: var(--accent);
   color: var(--on-ink);
 }
 
-.chip.next .format {
+.time.next .format {
   color: var(--on-ink);
 }
 
-.chip.more {
-  justify-content: center;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.chip.started {
-  opacity: 0.6;
-}
-
-.title {
-  margin-top: 6px;
-  font-weight: 600;
-  line-height: 1.25;
+.time.started {
+  color: var(--faint);
 }
 
 .since {
+  margin-top: 10px;
   color: var(--muted);
   font-size: var(--fs-small);
 }
@@ -389,54 +412,77 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-/* chargement : la forme des blocs, sans texte */
-.bar {
-  display: block;
-  width: 40%;
-  height: 18px;
-  margin-bottom: 14px;
-  border-radius: var(--radius-thumb);
-  background: var(--surface);
+/* chargement : des barres grises à la taille du texte qu'elles remplacent */
+.skeleton .body {
+  gap: 10px;
+  padding-top: 4px;
 }
 
-/* téléphone : une rangée par cinéma qui défile de côté, bord à bord */
+.bar {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-thumb);
+  background: var(--raised);
+}
+
+.w-40 {
+  width: 40%;
+}
+
+.w-60 {
+  width: 60%;
+}
+
+.w-80 {
+  width: 80%;
+  height: 32px;
+}
+
+/* tablette : les cartes s'empilent avant que les heures ne manquent de place */
+@media (max-width: 900px) {
+  .films {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* téléphone : affiche plus petite, le cinéma au-dessus de ses heures, des heures plus hautes au doigt */
 @media (max-width: 640px) {
   .page {
     padding: 20px 16px 48px;
   }
 
-  .rail {
-    display: flex;
-    gap: 12px;
-    margin: 0 -16px;
-    padding: 0 16px 4px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain; /* en fin de rangée, le geste ne déclenche pas le retour du navigateur */
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 16px;
-    scrollbar-width: none;
+  /* affiche et titre côte à côte, les heures sur toute la largeur de la carte en dessous */
+  .film {
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
   }
 
-  .rail::-webkit-scrollbar {
-    display: none;
+  .body {
+    display: contents;
   }
 
-  .card {
-    flex: none;
-    width: 42vw;
-    max-width: 180px;
-    scroll-snap-align: start;
+  .cinemas,
+  .since {
+    grid-column: 1 / -1;
+  }
+
+  .cinemas {
+    margin-top: 14px;
+  }
+
+  .time {
+    height: 36px;
   }
 
   /* toucher : un défilement ne doit pas enfoncer la carte ; on attend un instant, comme les listes d'iOS */
-  .card a:active {
+  .film:has(.cover:active) {
     transition-delay: 80ms;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card a,
-  .art img {
+  .film {
     transition: none;
   }
 }
