@@ -45,11 +45,11 @@
 - Lien **Réserver** vers le site du cinéma et bouton **Partager** (menu natif du téléphone, sinon copie du lien).
 
 ### Ce soir (`/ce-soir`)
-- Toutes les séances de maintenant à minuit, avec l'heure qu'il est : une carte par film, dans l'ordre de sa première séance.
-- Sur la carte : l'affiche, la durée, deux genres et la note IMDb (seulement ce qui est connu), puis un bloc par cinéma : la prochaine heure en grand avec « dans 25 min », puis les suivantes en texte (« puis 15 h 00 ScreenX · 18 h 30 »). Deux salles à la même minute ne font qu'une heure, avec leurs formats. La prochaine séance de la soirée est en or, une seule sur la page. Toute la carte ouvre la page du film.
-- Chaque carte montre autant d'heures que le film ordinaire de la soirée (la médiane, de 3 à 6), et chaque cinéma garde au moins sa prochaine : deux cartes voisines ont la même hauteur. Un film plus chargé a un bouton « Plus de séances » qui mène à sa page.
-- Deux colonnes sur ordinateur, une sur tablette et téléphone ; au téléphone, les heures prennent toute la largeur de la carte sous l'affiche et le titre.
-- Les séances commencées depuis 15 min au plus restent visibles, en gris (« A commencé il y a 12 min »), sans prendre la place des prochaines.
+- Toutes les séances de maintenant à minuit, avec l'heure qu'il est : une affiche par film, toutes de la même taille, dans l'ordre de leur première séance.
+- Sous l'affiche : le titre (deux lignes au plus), la prochaine séance en grand avec son format, « dans 1 h 50 · Odeon Beauport », puis « et 6 autres ce soir ». Quand la séance est dans moins de 30 min, « dans 15 min » se pose en or sur l'affiche. La prochaine séance de la page est en or. Toutes les heures sont sur la page du film, que la carte ouvre.
+- Des puces filtrent par cinéma, avec le nombre de séances de chacun.
+- Une séance commencée depuis 15 min au plus ne s'affiche que si le film n'en a pas d'autre (« A commencé il y a 12 min »).
+- Grille d'affiches sur ordinateur, deux par rangée au téléphone.
 - S'il ne reste rien ce soir, les premières séances du lendemain s'affichent.
 - Une page restée ouverte après minuit se met à jour toute seule.
 
