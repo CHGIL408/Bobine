@@ -125,6 +125,17 @@ describe('TonightView', () => {
     expect(titles(w)).toHaveLength(4)
   })
 
+  it("garde au plus deux rangées d'heures sur l'affiche et compte les autres", async () => {
+    const extra = ['20:00', '21:00', '22:00', '23:00'].map((h, i) => ({ _id: `x${i}`, movie: 'dune', cinema: 'c1', datetime: at(`2026-11-01T${h}:00`) }))
+    getUpcomingShowtimes.mockResolvedValue([...SHOWTIMES, ...extra].sort((a, b) => a.datetime.localeCompare(b.datetime)))
+    const w = await mountTonight()
+    const dune = w.findAll('.card')[1]
+    expect(chips(dune)).toEqual(['19 h 10IMAX', '20 h 00', '21 h 00', '+2'])
+    expect(dune.find('a').attributes('aria-label')).toBe('Dune, 19 h 10, 20 h 00, 21 h 00, 22 h 00, 23 h 00')
+    getUpcomingShowtimes.mockResolvedValue([...SHOWTIMES, ...extra.slice(0, 3)].sort((a, b) => a.datetime.localeCompare(b.datetime)))
+    expect(chips((await mountTonight()).findAll('.card')[1])).toEqual(['19 h 10IMAX', '20 h 00', '21 h 00', '22 h 00']) // 4 : toutes, pas de « +1 »
+  })
+
   it("remplace une affiche qui ne se charge pas par la place vide prévue", async () => {
     const w = await mountTonight()
     const first = () => w.findAll('.card')[0]

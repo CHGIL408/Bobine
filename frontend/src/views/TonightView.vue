@@ -61,7 +61,7 @@
                 />
                 <span class="chips">
                   <span
-                    v-for="row in film.rows"
+                    v-for="row in shown(film.rows)"
                     :key="row.showtime._id"
                     class="chip num"
                     :class="{ next: row.showtime._id === cinema.nextId, started: row.started }"
@@ -69,6 +69,8 @@
                     <span class="start">{{ time(row.showtime.datetime) }}</span>
                     <span v-if="special(row.showtime.format)" class="format">{{ row.showtime.format }}</span>
                   </span>
+                  <!-- les autres heures sont dans le nom du lien et sur la page du film -->
+                  <span v-if="film.rows.length > shown(film.rows).length" class="chip more num">+{{ film.rows.length - shown(film.rows).length }}</span>
                 </span>
               </span>
               <span class="title">{{ film.movie.title }}</span>
@@ -185,6 +187,8 @@ const cinemaSections = computed(() => {
   return [...sections.values()].map((s) => ({ ...s, films: [...s.films.values()] }))
 })
 
+// deux rangées de pastilles au plus, sinon elles couvrent l'affiche : 4 heures, ou 3 et « +N » (un « +1 » cacherait l'heure à la place qu'il prend)
+const shown = (rows) => (rows.length > 4 ? rows.slice(0, 3) : rows)
 const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas
 const count = (n) => `${n} séance${n > 1 ? 's' : ''}`
 const summary = computed(() => `${count(tonight.value.length)} d’ici minuit`) // affiché seulement s'il reste des séances ce soir
@@ -333,6 +337,13 @@ p {
 
 .chip.next .format {
   color: var(--on-ink);
+}
+
+.chip.more {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .chip.started {
