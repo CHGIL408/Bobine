@@ -147,7 +147,7 @@ Variables du fichier `backend/.env` :
 | `MONGODB_URI`     | Chaîne de connexion MongoDB, **avec le nom de la base** (`…mongodb.net/bobine?…`)            |
 | `TMDB_API_KEY`    | « API Read Access Token » de TMDB (la longue chaîne `eyJ…`), et non la courte « API Key »    |
 | `SERPAPI_API_KEY` | Clé SerpApi, utilisée par `npm run sync-showtimes`                                           |
-| `OMDB_API_KEY`    | Clé gratuite [OMDb](https://www.omdbapi.com/apikey.aspx) (1 000 requêtes/jour), facultative : sans elle, pas de notes IMDb ni Rotten Tomatoes |
+| `OMDB_API_KEY`    | Clé gratuite [OMDb](https://www.omdbapi.com/apikey.aspx) (formule FREE, 1 000 requêtes/jour), utilisée par la synchro, `npm run fill-scores` et les fiches des prochaines sorties. Facultative : sans elle, pas de notes IMDb ni Rotten Tomatoes |
 | `ADMIN_API_KEY`   | Clé exigée pour toute écriture (`POST`, `DELETE`). Sans elle, les écritures sont refusées   |
 
 Pour générer une clé d'administration :
@@ -165,6 +165,8 @@ En production, ces variables se définissent dans les variables d'environnement 
 1. Une recherche Google par cinéma via SerpApi donne les horaires des 7 prochains jours.
 2. Chaque titre est retrouvé sur TMDB. Le film est créé en base s'il n'y est pas encore : fiche en français, résumé anglais si le français manque. Si `OMDB_API_KEY` est définie, les notes IMDb et Rotten Tomatoes des films déjà en base sont rafraîchies à chaque synchro (une requête OMDb par film).
 3. Les séances à venir du cinéma sont remplacées, sans les doublons renvoyés par Google.
+
+**Notes IMDb et Rotten Tomatoes** : elles viennent d'[OMDb](https://www.omdbapi.com), à partir de l'identifiant IMDb que donne TMDB. Pour les remplir d'un coup sans toucher aux séances (par exemple après avoir ajouté `OMDB_API_KEY`), lancer `npm run fill-scores` dans `backend/` : une requête TMDB et une requête OMDb par film, aucune SerpApi. Ensuite, chaque synchro les rafraîchit. Un film trop récent ou inconnu d'OMDb n'a pas de note, et la page du film n'en affiche pas.
 
 Règles de sécurité des données :
 - Les séances passées sont conservées.
@@ -245,6 +247,7 @@ Paramètres de `GET /api/showtimes` :
 | `npm start`              | Serveur de production                                      |
 | `npm test`               | Tests unitaires                                            |
 | `npm run sync-showtimes` | Synchronise les séances depuis Google                      |
+| `npm run fill-scores`    | Remplit les notes IMDb et Rotten Tomatoes de tous les films |
 | `npm run seed`           | Remplace **toutes** les données par les données de démo    |
 
 ### Frontend
