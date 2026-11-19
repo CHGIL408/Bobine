@@ -45,9 +45,10 @@
 - Lien **Réserver** vers le site du cinéma et bouton **Partager** (menu natif du téléphone, sinon copie du lien).
 
 ### Ce soir (`/ce-soir`)
-- Toutes les séances de maintenant à minuit, tous cinémas confondus, regroupées par heure.
-- Les séances commencées depuis 15 min au plus restent visibles (« A commencé il y a 12 min »).
-- Filtre par cinéma. S'il ne reste rien ce soir, les premières séances du lendemain s'affichent.
+- Toutes les séances de maintenant à minuit, cinéma par cinéma (dans l'ordre de leur première séance), avec l'heure qu'il est.
+- Une affiche par film, ses heures posées dessus : la prochaine séance du cinéma en or, les formats spéciaux (IMAX, DBOX…) nommés. Sur ordinateur, une grille ; sur téléphone, une rangée qui défile de côté.
+- Les séances commencées depuis 15 min au plus restent visibles, en retrait (« A commencé il y a 12 min »).
+- S'il ne reste rien ce soir, les premières séances du lendemain s'affichent.
 - Une page restée ouverte après minuit se met à jour toute seule.
 
 ### Cinémas
