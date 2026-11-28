@@ -185,7 +185,7 @@ const nextId = computed(() => rows.value.find((r) => !r.started)?.showtime._id)
 const minutesUntil = (iso) => Math.round((new Date(iso).getTime() - now.value.getTime()) / 60e3)
 const until = (m) => (m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
 
-// Une carte par film, dans l'ordre de sa première séance : sa prochaine séance (ou celle qui vient de commencer)
+// Une carte par film, dans l'ordre de l'heure qu'elle affiche : sa prochaine séance (ou celle qui vient de commencer)
 const films = computed(() => {
   const byFilm = new Map()
   for (const row of rows.value) {
@@ -210,7 +210,8 @@ const films = computed(() => {
       others: othersLabel,
       label: `${next.movie.title}, ${next.started ? 'commencée à' : 'prochaine séance à'} ${time(next.showtime.datetime)}, ${cinema}, ${othersLabel}`,
     }
-  })
+  // trier sur la séance affichée : une séance commencée et cachée ne fait pas passer devant un film à 19 h 25
+  }).sort((a, b) => new Date(a.next.showtime.datetime) - new Date(b.next.showtime.datetime))
 })
 
 const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas

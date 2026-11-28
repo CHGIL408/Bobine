@@ -53,11 +53,12 @@ describe('TonightView', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it("montre une affiche par film avec sa prochaine séance, dans l'ordre de leur première séance", async () => {
+  it("montre une affiche par film avec sa prochaine séance, dans l'ordre de l'heure affichée", async () => {
     const w = await mountTonight()
     expect(getUpcomingShowtimes).toHaveBeenCalledWith({ since: 15 })
     expect(w.find('.subline').text()).toBe('Il est 19 h 00 · 3 films, 4 séances d’ici minuit')
-    expect(titles(w)).toEqual(['Wicker', 'Dune', 'Court métrage'])
+    // Wicker a une séance commencée à 18 h 50, cachée : il passe après, à sa prochaine de 21 h 30
+    expect(titles(w)).toEqual(['Dune', 'Court métrage', 'Wicker'])
     // la commencée de 18 h 50 cède la place à la prochaine
     expect(says(card(w, 'Wicker'))).toEqual(['21 h 30', '', 'dans 2 h 30 · Odeon Beauport', 'et 1 autre ce soir'])
     expect(says(card(w, 'Court métrage'))).toEqual(['19 h 40', '', 'dans 40 min · Odeon Beauport', 'seule séance ce soir'])
@@ -127,7 +128,7 @@ describe('TonightView', () => {
 
   it("remplace une affiche qui ne se charge pas par la place vide prévue", async () => {
     const w = await mountTonight()
-    const first = () => w.findAll('.card')[0]
+    const first = () => card(w, 'Wicker')
     expect(first().find('img').exists()).toBe(true)
     await first().find('img').trigger('error')
     expect(first().find('img').exists()).toBe(false)
