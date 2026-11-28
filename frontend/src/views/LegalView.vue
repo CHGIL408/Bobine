@@ -1,7 +1,7 @@
 <template>
   <main class="page">
     <h1>Conditions et confidentialité</h1>
-    <p class="updated">Dernière mise à jour : 12 novembre 2026</p>
+    <p class="updated">Dernière mise à jour : 19 novembre 2026</p>
 
     <section id="conditions" aria-labelledby="conditions-title">
       <h2 id="conditions-title">Conditions d'utilisation</h2>
