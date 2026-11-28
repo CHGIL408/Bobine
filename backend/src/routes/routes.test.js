@@ -191,3 +191,13 @@ test('GET /movies/:id répond 404 pour un film absent ou un identifiant mal form
   findById.mock.mockImplementation(async () => { throw new Error('base indisponible'); });
   assert.strictEqual((await fetch(`${base}/movies/abc`)).status, 500);
 });
+
+test('GET /movies/upcoming ne garde pas une liste vide en cache', async (t) => {
+  movieRoutes.resetUpcomingCache();
+  const upcoming = t.mock.method(tmdb, 'getUpcomingMovies', async () => []);
+  assert.deepStrictEqual(await (await fetch(`${base}/movies/upcoming`)).json(), []);
+  upcoming.mock.mockImplementation(async () => [{ tmdbId: 1, title: 'Bientôt' }]);
+  assert.deepStrictEqual(await (await fetch(`${base}/movies/upcoming`)).json(), [{ tmdbId: 1, title: 'Bientôt' }]);
+  assert.strictEqual(upcoming.mock.callCount(), 2);
+  movieRoutes.resetUpcomingCache();
+});

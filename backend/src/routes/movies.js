@@ -11,7 +11,9 @@ let upcomingCache = null; // { at, movies }
 router.get('/upcoming', async (req, res) => {
   try {
     if (!upcomingCache || Date.now() - upcomingCache.at > UPCOMING_TTL) {
-      upcomingCache = { at: Date.now(), movies: await tmdb.getUpcomingMovies() };
+      const movies = await tmdb.getUpcomingMovies();
+      if (!movies.length) return res.json(movies); // liste vide : pas gardée 6 h, on redemande au prochain appel
+      upcomingCache = { at: Date.now(), movies };
     }
     res.json(upcomingCache.movies);
   } catch (err) {

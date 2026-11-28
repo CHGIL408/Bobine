@@ -94,10 +94,17 @@ const todayInQuebec = (now) =>
 // Prochaines sorties au Canada : les plus attendues (popularité TMDB), de la plus proche à la plus lointaine.
 // /movie/upcoming renvoie aussi des films sortis il y a quelques jours : on ne garde que ceux pas encore sortis.
 // Trier par date seulement remplirait la liste de petits films qui ne passeront pas chez Cineplex.
+// Ce qu'un Cineplex de Québec passera vraisemblablement : un film en français ou en anglais un minimum
+// attendu, ou un film très attendu en toute autre langue (souvent doublé ou sous-titré en français).
+// shortcut: seuils de popularité TMDB fixes (1 et 4), à revoir si la liste se vide ou se remplit d'inconnus
 const FRENCH_OR_ENGLISH = new Set(['fr', 'en']);
+const likelyInQuebec = (m) => {
+  const popularity = m.popularity ?? 0;
+  return popularity >= (FRENCH_OR_ENGLISH.has(m.original_language) ? 1 : 4);
+};
 const getUpcomingMovies = async (now = new Date(), limit = 12) => {
   const pages = await Promise.all(
-    [1, 2].map((page) =>
+    [1, 2, 3, 4].map((page) =>
       tmdbApi.get('/movie/upcoming', { params: { language: 'fr-FR', region: 'CA', page } }),
     ),
   );
@@ -105,12 +112,9 @@ const getUpcomingMovies = async (now = new Date(), limit = 12) => {
   const seen = new Set();
   const top = pages
     .flatMap((p) => p.data.results)
-    // films qu'un Cineplex de Québec passera vraisemblablement : en français ou en anglais, et un minimum
-    // attendus. shortcut: seuil de popularité fixe (1), à revoir si la liste se vide ou se remplit d'inconnus
-    .filter((m) => FRENCH_OR_ENGLISH.has(m.original_language) && (m.popularity ?? 0) >= 1)
-    .filter((m) => m.release_date > today && !seen.has(m.id) && seen.add(m.id))
+    .filter((m) => likelyInQuebec(m) && m.release_date > today && !seen.has(m.id) && seen.add(m.id))
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-    .slice(0, limit);
+    .slice(0, limit * 2); // de la marge : la date canadienne relue plus bas en écarte parfois
   // même date que la page du film (Canada, sinon États-Unis) ; échec TMDB : on garde la date de la liste
   const dated = await Promise.all(
     top.map(async (m) => {
@@ -120,6 +124,7 @@ const getUpcomingMovies = async (now = new Date(), limit = 12) => {
   );
   return dated
     .filter((m) => m.release_date > today)
+    .slice(0, limit) // toujours par popularité : les plus attendus
     .sort((a, b) => a.release_date.localeCompare(b.release_date))
     .map((m) => ({
       tmdbId: m.id,

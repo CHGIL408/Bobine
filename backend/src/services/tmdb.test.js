@@ -160,7 +160,7 @@ test('getUpcomingMovies garde les films pas encore sortis à Québec, triés par
     { tmdbId: 4, title: 'Demain', releaseDate: '2026-11-05', poster: 'https://image.tmdb.org/t/p/w500/d.jpg' },
     { tmdbId: 3, title: 'Plus tard', releaseDate: '2026-12-19', poster: null },
   ]);
-  assert.deepStrictEqual(requests.filter((r) => r.url === '/movie/upcoming').at(-1).config.params, { language: 'fr-FR', region: 'CA', page: 2 });
+  assert.deepStrictEqual(requests.filter((r) => r.url === '/movie/upcoming').at(-1).config.params, { language: 'fr-FR', region: 'CA', page: 4 });
 });
 
 test('getUpcomingMovies prend la même date que la page du film (Canada, sinon États-Unis)', async () => {
@@ -185,16 +185,34 @@ test('getUpcomingMovies garde les plus populaires, puis les trie par date', asyn
   assert.deepStrictEqual(movies.map((m) => m.title), ['Attendu', 'Grosse sortie']);
 });
 
-test('getUpcomingMovies écarte les films ni en français ni en anglais, et les quasi inconnus', async () => {
+test('getUpcomingMovies écarte les quasi inconnus, et dans une autre langue que le français ou l’anglais les peu attendus', async () => {
   const now = new Date('2026-11-04T12:00:00Z');
   responses['/movie/upcoming'] = {
     results: [
       { id: 1, title: 'Grosse sortie', release_date: '2026-11-20', original_language: 'en', popularity: 90 },
       { id: 2, title: 'Film québécois', release_date: '2026-11-13', original_language: 'fr', popularity: 1.5 },
-      { id: 3, title: 'Film népalais', release_date: '2026-11-13', original_language: 'ne', popularity: 30 },
-      { id: 4, title: 'Inconnu', release_date: '2026-11-13', original_language: 'en', popularity: 0.2 },
+      { id: 3, title: 'Anime attendu', release_date: '2026-11-27', original_language: 'ja', popularity: 8 },
+      { id: 4, title: 'Film népalais', release_date: '2026-11-13', original_language: 'ne', popularity: 0.9 },
+      { id: 5, title: 'Film allemand peu connu', release_date: '2026-11-13', original_language: 'de', popularity: 3 },
+      { id: 6, title: 'Inconnu', release_date: '2026-11-13', original_language: 'en', popularity: 0.2 },
     ],
   };
   const movies = await getUpcomingMovies(now);
-  assert.deepStrictEqual(movies.map((m) => m.title), ['Film québécois', 'Grosse sortie']);
+  assert.deepStrictEqual(movies.map((m) => m.title), ['Film québécois', 'Grosse sortie', 'Anime attendu']);
+});
+
+test('getUpcomingMovies remplace un film que sa date canadienne écarte par le suivant en popularité', async () => {
+  const now = new Date('2026-11-04T12:00:00Z');
+  responses['/movie/upcoming'] = {
+    results: [
+      { id: 80, title: 'Déjà sorti au Canada', release_date: '2026-11-20', ...SHOWN, popularity: 50 },
+      { id: 81, title: 'Premier', release_date: '2026-11-13', ...SHOWN, popularity: 40 },
+      { id: 82, title: 'Deuxième', release_date: '2026-11-27', ...SHOWN, popularity: 30 },
+      { id: 83, title: 'Troisième', release_date: '2026-11-25', ...SHOWN, popularity: 20 },
+    ],
+  };
+  responses['/movie/80/release_dates'] = { results: [{ iso_3166_1: 'CA', release_dates: [{ type: 3, release_date: '2026-10-01T00:00:00.000Z' }] }] };
+  const movies = await getUpcomingMovies(now, 2);
+  assert.deepStrictEqual(movies.map((m) => m.title), ['Premier', 'Deuxième']);
+  delete responses['/movie/80/release_dates'];
 });
