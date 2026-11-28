@@ -7,6 +7,7 @@ const responses = {};
 const requests = [];
 // axios.create est appelé au chargement de tmdb.js : on le remplace avant le require.
 // Une réponse peut dépendre de la langue : responses[url] = { 'fr-FR': …, 'en-US': … }
+process.env.OMDB_API_KEY = ''; // vide plutôt que supprimée : dotenv ne la remplit pas depuis .env ; OMDb est testé dans omdb.test.js
 axios.create = () => ({
   get: async (url, config) => {
     requests.push({ url, config });
@@ -24,6 +25,7 @@ test('getMovieById transforme la réponse TMDB en film Bobine', async () => {
     runtime: 148,
     genres: [{ name: 'Action' }, { name: 'Science-Fiction' }],
     vote_average: 8.372,
+    imdb_id: 'tt1375666',
     poster_path: '/poster.jpg',
     backdrop_path: null,
     credits: {
@@ -52,6 +54,8 @@ test('getMovieById transforme la réponse TMDB en film Bobine', async () => {
     director: 'Christopher Nolan',
     cast: ['DiCaprio', 'Gordon-Levitt', 'Page', 'Hardy', 'Watanabe', 'Murphy'],
     trailerKey: 'trailer-fr',
+    imdbId: 'tt1375666',
+    scores: null,
   });
   assert.strictEqual(requests.at(-1).url, '/movie/27205');
   assert.deepStrictEqual(requests.at(-1).config.params, {

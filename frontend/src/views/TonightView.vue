@@ -2,17 +2,12 @@
   <main class="page">
     <div class="title-row">
       <h1>Ce soir</h1>
-      <p v-if="status === 'ready' && tonight.length" class="subline">{{ summary }}</p>
+      <p v-if="status === 'ready' && tonight.length" class="subline num">
+        Il est <strong>{{ time(now.toISOString()) }}</strong> · {{ summary }}
+      </p>
       <p v-else-if="status === 'loading'" class="subline" role="status">
         {{ slow ? SLOW_MESSAGE : 'Chargement des séances…' }}
       </p>
-    </div>
-
-    <div v-if="status === 'ready' && cinemas.length > 1" class="filters">
-      <select v-model="selectedCinema" aria-label="Cinéma">
-        <option value="">Tous les cinémas</option>
-        <option v-for="c in cinemas" :key="c._id" :value="c._id">{{ shortName(c.name) }}</option>
-      </select>
     </div>
 
     <p v-if="status === 'error'" class="panel message" role="alert">
@@ -20,64 +15,71 @@
       <button type="button" class="text-action" @click="load">Réessayer</button>
     </p>
 
-    <ul v-else-if="status === 'loading'" class="skeleton" aria-hidden="true">
-      <li v-for="n in 6" :key="n">
-        <span class="bar start-ph"></span>
-        <span class="poster-ph"></span>
-        <span class="lines"><span class="bar w-40"></span><span class="bar w-60"></span></span>
+    <!-- chargement : la forme des cartes, à leur taille -->
+    <ul v-else-if="status === 'loading'" class="grid skeleton" aria-hidden="true">
+      <li v-for="n in 6" :key="n" class="card">
+        <span class="poster"></span>
+        <span class="bar w-80"></span>
+        <span class="bar w-40"></span>
       </li>
     </ul>
 
     <template v-else>
-      <p v-if="!tonight.length" class="panel message">
-        Plus de séances ce soir<template v-if="selectedCinema"> dans ce cinéma</template>.
-        <template v-if="tomorrow.length">Voici les premières de demain.</template>
-      </p>
+      <template v-if="!tonight.length">
+        <p class="panel message">
+          Plus de séances ce soir.
+          <template v-if="tomorrow.length">Voici les premières de demain.</template>
+        </p>
+        <h2 v-if="tomorrow.length" class="block-title">Demain</h2>
+      </template>
+      <h2 v-else class="visually-hidden">Films de ce soir</h2>
 
-      <section
-        v-for="block in blocks"
-        :key="block.key"
-        class="block"
-        :aria-labelledby="`block-${block.key}`"
-      >
-        <h2 v-if="block.title" :id="`block-${block.key}`" class="block-title">{{ block.title }}</h2>
-        <h2 v-else :id="`block-${block.key}`" class="visually-hidden">Séances de ce soir</h2>
+      <!-- un cinéma à la fois, ou tous ; le nombre de séances dans chacun -->
+      <div v-if="cinemaChips.length > 1" class="chips" role="group" aria-label="Cinéma">
+        <button type="button" :aria-pressed="!selectedCinema" @click="selectedCinema = ''">
+          Tous les cinémas<span class="n num">{{ eveningRows.length }}</span>
+        </button>
+        <button
+          v-for="c in cinemaChips"
+          :key="c.id"
+          type="button"
+          :aria-pressed="selectedCinema === c.id"
+          @click="selectedCinema = c.id"
+        >
+          {{ c.name }}<span class="n num">{{ c.count }}</span>
+        </button>
+      </div>
 
-        <div v-for="group in block.groups" :key="group.hour" class="hour">
-          <h3 class="hour-label num">{{ group.hour }} h</h3>
-          <ul class="rows">
-            <li v-for="row in group.rows" :key="row.showtime._id" class="row">
-              <span class="start num">{{ time(row.showtime.datetime) }}</span>
-              <img v-if="imageOk(row.movie.poster)" :src="row.movie.poster" alt="" loading="lazy" class="poster" @error="imageFailed(row.movie.poster)" />
-              <span v-else class="poster" aria-hidden="true"></span>
-              <span class="identity">
-                <!-- le même film revient à plusieurs heures : le nom du lien dit laquelle -->
-                <RouterLink
-                  :to="`/movies/${row.movie._id}`"
-                  :aria-label="`${row.movie.title}, ${time(row.showtime.datetime)}, ${row.cinema}`"
-                >{{ row.movie.title }}</RouterLink>
-                <!-- chaque morceau reste entier : la ligne se coupe entre le cinéma et le format -->
-                <span class="sub num">
-                  <span class="piece">{{ row.cinema }}</span>&nbsp;·
-                  <span class="piece format">{{ formatLabel(row.showtime.format) }}</span>
-                </span>
-                <span v-if="row.started" class="started">{{ row.started }}</span>
-              </span>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <!-- une affiche par film, toutes de la même taille : la prochaine séance, le reste sur la page du film -->
+      <ul class="grid">
+        <li v-for="film in films" :key="film.movie._id">
+          <RouterLink :to="`/movies/${film.movie._id}`" class="card" :aria-label="film.label">
+            <span class="poster">
+              <img v-if="imageOk(film.movie.poster)" :src="film.movie.poster" alt="" loading="lazy" @error="imageFailed(film.movie.poster)" />
+              <span v-if="film.soon" class="soon num">{{ film.soon }}</span>
+            </span>
+            <span class="title">{{ film.movie.title }}</span>
+            <span class="next num">
+              <span class="time" :class="{ gold: film.next.showtime._id === nextId, started: film.next.started }">{{ time(film.next.showtime.datetime) }}</span>
+              <span v-if="special(film.next.showtime.format)" class="format">{{ film.next.showtime.format }}</span>
+            </span>
+            <!-- le délai sur la ligne du cinéma : chaque carte a les mêmes trois lignes, au téléphone aussi -->
+            <span class="where"><span v-if="film.when" class="when">{{ film.when }} · </span>{{ film.cinema }}</span>
+            <span class="others num">{{ film.others }}</span>
+          </RouterLink>
+        </li>
+      </ul>
     </template>
   </main>
 </template>
 
 <script setup>
 import { imageFailed, imageOk } from '@/utils/images'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { idOf, shortCinemaName as shortName } from '@/utils/cinemas'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 import { getCinemas, getMovies, getUpcomingShowtimes } from '@/services/api'
-import { dayKey, formatLabel, minutesOfDay, nextDayKey, time, TRAILERS_MINUTES } from '@/utils/time'
+import { dayKey, formatLabel, nextDayKey, time, TRAILERS_MINUTES } from '@/utils/time'
 
 const status = ref('loading')
 const showtimes = ref([])
@@ -126,15 +128,8 @@ const cinemaById = computed(() => new Map(cinemas.value.map((c) => [c._id, c])))
 const toRow = (s) => {
   const movie = movieById.value.get(idOf(s.movie))
   if (!movie) return null
-  return {
-    showtime: s,
-    movie,
-    cinema: shortName(cinemaById.value.get(idOf(s.cinema))?.name ?? ''),
-    started: startedLabel(s.datetime),
-  }
+  return { showtime: s, movie, started: startedLabel(s.datetime) }
 }
-
-const inCinema = (s) => !selectedCinema.value || idOf(s.cinema) === selectedCinema.value
 
 // "A commencé il y a 12 min" : vrai que la séance ait des bandes-annonces ou non (événement en direct)
 const startedLabel = (iso) => {
@@ -148,7 +143,7 @@ const tonight = computed(() => {
   const today = evening.value
   const from = now.value.getTime() - TRAILERS_MINUTES * 60e3
   return showtimes.value
-    .filter((s) => inCinema(s) && new Date(s.datetime).getTime() >= from && dayKey(new Date(s.datetime)) === today)
+    .filter((s) => new Date(s.datetime).getTime() >= from && dayKey(new Date(s.datetime)) === today)
     .map(toRow)
     .filter(Boolean)
 })
@@ -158,34 +153,72 @@ const tomorrow = computed(() => {
   if (tonight.value.length) return []
   const next = nextDayKey(evening.value)
   return showtimes.value
-    .filter((s) => inCinema(s) && dayKey(new Date(s.datetime)) === next)
+    .filter((s) => dayKey(new Date(s.datetime)) === next)
     .map(toRow)
     .filter(Boolean)
     .slice(0, 8)
 })
 
-// Lignes -> [{ hour: 19, rows }] (déjà triées par heure par l'API)
-const byHour = (rows) => {
-  const groups = []
-  for (const row of rows) {
-    const hour = Math.floor(minutesOfDay(row.showtime.datetime) / 60)
-    if (groups.at(-1)?.hour !== hour) groups.push({ hour, rows: [] })
-    groups.at(-1).rows.push(row)
+const eveningRows = computed(() => (tonight.value.length ? tonight.value : tomorrow.value))
+const cinemaOf = (row) => idOf(row.showtime.cinema)
+
+// les cinémas de la soirée, dans l'ordre de leur première séance
+const cinemaChips = computed(() => {
+  const chips = new Map()
+  for (const row of eveningRows.value) {
+    const id = cinemaOf(row)
+    if (!chips.has(id)) chips.set(id, { id, name: shortName(cinemaById.value.get(id)?.name ?? ''), count: 0 })
+    chips.get(id).count++
   }
-  return groups
-}
+  return [...chips.values()]
+})
+// un cinéma choisi qui n'a plus de séance (rechargement, minuit) : retour à tous
+watch(cinemaChips, (chips) => {
+  if (selectedCinema.value && !chips.some((c) => c.id === selectedCinema.value)) selectedCinema.value = ''
+})
 
-const blocks = computed(() =>
-  tonight.value.length
-    ? [{ key: 'tonight', title: '', groups: byHour(tonight.value) }]
-    : tomorrow.value.length
-      ? [{ key: 'tomorrow', title: 'Demain', groups: byHour(tomorrow.value) }]
-      : [],
-)
+const rows = computed(() => eveningRows.value.filter((r) => !selectedCinema.value || cinemaOf(r) === selectedCinema.value))
 
+// la prochaine séance de la page, en or : une seule
+const nextId = computed(() => rows.value.find((r) => !r.started)?.showtime._id)
+
+const minutesUntil = (iso) => Math.round((new Date(iso).getTime() - now.value.getTime()) / 60e3)
+const until = (m) => (m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
+
+// Une carte par film, dans l'ordre de sa première séance : sa prochaine séance (ou celle qui vient de commencer)
+const films = computed(() => {
+  const byFilm = new Map()
+  for (const row of rows.value) {
+    if (!byFilm.has(row.movie._id)) byFilm.set(row.movie._id, [])
+    byFilm.get(row.movie._id).push(row)
+  }
+  const isTomorrow = !tonight.value.length
+  return [...byFilm.values()].map((list) => {
+    const next = list.find((r) => !r.started) ?? list[0]
+    const m = minutesUntil(next.showtime.datetime)
+    // l'étiquette or sur l'affiche : seulement quand c'est bientôt ; sinon « dans 2 h 05 » sous l'heure
+    const soon = !isTomorrow && !next.started && m <= 30 ? (m <= 0 ? 'Maintenant' : until(m)) : ''
+    const others = list.length - 1
+    const cinema = shortName(cinemaById.value.get(cinemaOf(next))?.name ?? '')
+    const othersLabel = others ? `et ${others} autre${others > 1 ? 's' : ''} ${isTomorrow ? 'demain' : 'ce soir'}` : `seule séance ${isTomorrow ? 'demain' : 'ce soir'}`
+    return {
+      movie: next.movie,
+      next,
+      soon,
+      when: next.started || (soon || isTomorrow ? '' : until(m)),
+      cinema,
+      others: othersLabel,
+      label: `${next.movie.title}, ${next.started ? 'commencée à' : 'prochaine séance à'} ${time(next.showtime.datetime)}, ${cinema}, ${othersLabel}`,
+    }
+  })
+})
+
+const special = (format) => formatLabel(format) !== 'STD' // Standard ne se nomme pas
+const count = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
+// affiché seulement s'il reste des séances ce soir
 const summary = computed(() => {
-  const n = tonight.value.length // affiché seulement s'il reste des séances ce soir
-  return `${n} séance${n > 1 ? 's' : ''} d’ici minuit`
+  const n = new Set(tonight.value.map((r) => r.movie._id)).size
+  return `${count(n, 'film')}, ${count(tonight.value.length, 'séance')} d’ici minuit`
 })
 </script>
 
@@ -196,19 +229,9 @@ const summary = computed(() => {
   padding: 28px 24px 64px;
 }
 
-h1 {
-  margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
+h1,
 p {
   margin: 0;
-}
-
-.title-row {
-  margin-bottom: 20px;
 }
 
 .subline {
@@ -216,156 +239,209 @@ p {
   color: var(--muted);
 }
 
-.filters {
-  margin-bottom: 8px;
-}
-
-.filters select {
-  max-width: 100%; /* un nom de cinéma long ne doit pas élargir le menu au-delà de l'écran */
-  height: var(--control-height);
-  padding: 0 34px 0 14px;
-  background-color: var(--surface);
-  border: 1px solid var(--control);
-  border-radius: 999px;
-  color: var(--text);
-}
-
-.filters select:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-
-/* une colonne de lecture : l'heure d'abord, puis le film et le cinéma */
-.block,
-.skeleton,
-.message {
-  max-width: 760px;
+.subline strong {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .block-title {
   margin: 28px 0 0;
-  font-size: var(--fs-section);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* filtres : une rangée de puces qui défile au téléphone */
+.chips {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chips button {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform 160ms var(--ease-out),
+    background 150ms ease;
 }
 
-.hour {
-  margin-top: 24px;
+.chips button:active {
+  transform: scale(0.97);
 }
 
-.hour-label {
-  margin: 0 0 4px;
-  color: var(--faint);
-  font-size: var(--fs-small);
-  font-weight: 500;
+.chips button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-ink);
 }
 
-.rows,
-.skeleton {
-  margin: 0;
+@media (hover: hover) and (pointer: fine) {
+  .chips button:not([aria-pressed='true']):hover {
+    background: var(--raised);
+  }
+}
+
+.chips button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.n {
+  margin-left: 6px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* une affiche par film, toutes de la même taille */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 28px 18px;
+  margin: 22px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.row,
-.skeleton li {
-  position: relative;
-  display: flex;
-  align-items: flex-start; /* un titre sur plusieurs lignes garde l'heure et l'affiche en haut */
-  gap: 14px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--border);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row:hover {
-    background: var(--surface);
-  }
-}
-
-/* toute la ligne est cliquable : toute la ligne répond à l'appui */
-.row:has(a:active) {
-  background: var(--surface);
-}
-
-/* toucher : comme les listes d'iOS, on attend un instant ; un défilement annule l'appui avant que la ligne s'allume */
-@media (hover: none) {
-  .row:has(a:active) {
-    transition: background 0s 80ms;
-  }
-}
-
-.start {
-  flex: none;
-  width: 72px;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.poster {
-  flex: none;
-  width: 36px;
-  height: 54px;
-  object-fit: cover;
-  border-radius: var(--radius-thumb);
-  background: var(--surface);
-}
-
-.identity {
+.card {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.identity a {
   color: var(--text);
-  font-weight: 500;
   text-decoration: none;
+  transition: transform 160ms var(--ease-out);
+  -webkit-touch-callout: none; /* iOS : un appui long n'ouvre pas l'aperçu du lien */
 }
 
-/* toute la ligne ouvre le film */
-.identity a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+/* appui : la carte s'enfonce un peu, l'interface a entendu (sans le fondu des liens de main.css : un seul retour) */
+.card:active {
+  transform: scale(0.97);
+  opacity: 1;
 }
 
-.identity a:focus-visible {
+.card:focus-visible {
   outline: none;
 }
 
-.row:has(a:focus-visible) {
+.card:focus-visible .poster {
   outline: 2px solid var(--text);
-  outline-offset: -2px;
+  outline-offset: 3px;
 }
 
-.sub {
-  color: var(--muted);
-  font-size: 13px;
+.poster {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--raised);
 }
 
-.piece {
-  white-space: nowrap;
+.poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms var(--ease-out);
 }
 
-/* un nom de cinéma plus large que la ligne peut quand même se couper */
-.piece:first-child {
-  white-space: normal;
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .poster img {
+    transform: scale(1.03);
+  }
+}
+
+/* bientôt : dans combien de temps, posé sur l'affiche */
+.soon {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: var(--radius-thumb);
+  background: var(--accent);
+  color: var(--on-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* deux lignes réservées : les cartes d'une rangée alignent leurs heures */
+.title {
+  display: -webkit-box;
+  min-height: 2.5em;
+  margin-top: 10px;
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin-top: 6px;
+}
+
+.time {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* la prochaine séance de la page */
+.time.gold {
+  color: var(--accent);
+}
+
+.time.started {
+  color: var(--faint);
 }
 
 .format {
   color: var(--accent);
-  font-size: var(--fs-small);
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
 }
 
-.started {
+.when {
   color: var(--text);
-  font-size: var(--fs-small);
-  font-weight: 500;
+}
+
+/* un nom de cinéma long se coupe : le nom complet est sur la page du film */
+.where {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.others {
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 13px;
 }
 
 .panel {
+  margin-top: 20px;
+  max-width: 760px;
   padding: 28px var(--pad);
   border-radius: var(--radius-card);
   background: var(--surface);
@@ -391,61 +467,64 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-/* chargement */
+/* chargement : des barres grises à la taille du texte qu'elles remplacent */
+.skeleton .card {
+  gap: 10px;
+}
+
 .bar {
   display: block;
-  height: 12px;
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.start-ph {
-  flex: none;
-  width: 56px;
-  height: 18px;
-}
-
-.poster-ph {
-  flex: none;
-  width: 36px;
-  height: 54px;
+  height: 16px;
   border-radius: var(--radius-thumb);
-  background: var(--surface);
-}
-
-.skeleton .lines {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 8px;
+  background: var(--raised);
 }
 
 .w-40 {
   width: 40%;
+  height: 22px;
 }
 
-.w-60 {
-  width: 60%;
+.w-80 {
+  width: 80%;
 }
 
+/* téléphone : deux affiches par rangée, les puces bord à bord */
 @media (max-width: 640px) {
   .page {
     padding: 20px 16px 48px;
   }
 
-  h1 {
-    font-size: 22px;
+  .chips {
+    margin-right: -16px;
+    margin-left: -16px;
+    padding: 0 16px;
   }
 
-  .row,
-  .skeleton li {
-    gap: 12px;
-    padding: 12px 4px;
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
   }
 
-  .start {
-    width: 60px;
-    font-size: 16px;
+  .time {
+    font-size: 20px;
+  }
+
+  /* toucher : un défilement ne doit pas enfoncer la carte ; on attend un instant, comme les listes d'iOS */
+  .card:active {
+    transition-delay: 80ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .poster img,
+  .chips button {
+    transition: none;
+  }
+
+  .card:active,
+  .chips button:active {
+    transform: none;
   }
 }
 </style>

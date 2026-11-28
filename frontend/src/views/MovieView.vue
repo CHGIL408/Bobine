@@ -9,6 +9,15 @@
 
     <template v-else>
       <section class="film" aria-labelledby="film-title">
+        <!-- décor : l'image du film, assombrie derrière la fiche -->
+        <img
+          v-if="imageOk(hiRes(movie.backdrop))"
+          class="film-bg"
+          :src="hiRes(movie.backdrop)"
+          alt=""
+          @load="$event.target.classList.add('loaded')"
+          @error="imageFailed(hiRes(movie.backdrop))"
+        />
         <img
           v-if="imageOk(movie.poster)"
           class="poster"
@@ -25,9 +34,27 @@
             <template v-else><span class="bar" aria-hidden="true"></span><span class="visually-hidden">Chargement…</span></template>
           </h1>
           <p v-if="movie.title" class="meta num">
-            {{ releaseLabel }} · {{ duration }} · {{ movie.genre?.join(', ') || '—' }}
+            {{ releaseLabel }} · {{ duration(movie.duration) }} · {{ movie.genre?.join(', ') || '—' }}
           </p>
-          <p v-if="movie.title" class="rating num">{{ rating }}<span v-if="movie.rating" class="unit"> /10</span></p>
+          <p v-if="movie.title" class="rating num">
+            {{ rating }}<span v-if="movie.rating" class="unit"> /10</span>
+            <span v-if="movie.rating" class="logo tmdb">TMDB</span>
+          </p>
+          <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes != null" class="scores num">
+            <span v-if="movie.scores.imdb" class="score"><span class="logo imdb imdb-badge">IMDb</span> <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
+            <span v-if="movie.scores.rottenTomatoes != null" class="score">
+              <!-- comme Rotten Tomatoes : tomate fraîche à 60 % et plus, éclaboussure verte en dessous -->
+              <svg v-if="movie.scores.rottenTomatoes >= 60" class="logo rt" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="14" r="8.5" fill="#fa320a" />
+                <path d="M8 5.5c1.6.4 2.8 1.3 3.4 2.6.7-1.4 2.2-2.4 4.4-2.6-.9 1.4-2.3 2.4-4 2.8L12 9.8l-.6-1.5C9.6 7.9 8.5 7 8 5.5z" fill="#00912d" />
+              </svg>
+              <svg v-else class="logo rt" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3.5c1.3 2.4 2.6 1 4 .3.1 2.1.6 3.4 3.7 3.4-1.4 1.6-1.7 3 .3 4.8-2.4.5-2.6 1.9-1.4 4.4-2.4-.7-3.4.3-3.7 3.9-1.4-2-2.8-2.3-4.6-.5-.2-2.5-1.3-3.4-4.2-2.4 1-2.2.4-3.6-2.4-4.6 2.3-1.2 2.6-2.6 1.1-4.8 2.6.4 3.9-.4 4-3 1.4 1.7 2.6 1.6 3.2-1.5z" fill="#0ac855" />
+              </svg>
+              <span class="visually-hidden">Rotten Tomatoes</span>
+              <strong>{{ movie.scores.rottenTomatoes }}&nbsp;%</strong>
+            </span>
+          </p>
           <p class="synopsis">{{ movie.synopsis }}</p>
           <dl v-if="movie.director || movie.cast?.length" class="credits">
             <template v-if="movie.director">
@@ -149,14 +176,14 @@
 </template>
 
 <script setup>
-import { imageFailed, imageOk } from '@/utils/images'
+import { hiRes, imageFailed, imageOk } from '@/utils/images'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMovie, getShowtimes, getTmdbMovie } from '@/services/api'
 import { useFavoritesStore } from '@/stores/favorites'
 import { showtimeIcs, icsHref } from '@/utils/ics'
 import { websiteOf } from '@/utils/cinemas'
-import { calendarDay, dayKey, dayLabel, formatLabel, time } from '@/utils/time'
+import { calendarDay, dayKey, dayLabel, decimal, duration, formatLabel, time } from '@/utils/time'
 import { SLOW_MESSAGE, useSlowLoading } from '@/utils/slowLoading'
 
 
@@ -280,14 +307,8 @@ const releaseLabel = computed(() =>
 )
 // sortie après aujourd'hui à Québec ; sans date : on ne sait pas, donc pas « pas encore sorti »
 const notOutYet = computed(() => movie.value.releaseDate?.slice(0, 10) > dayKey(new Date()))
-const duration = computed(() => {
-  const d = movie.value.duration
-  return d ? `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}` : '—'
-})
 const rating = computed(() =>
-  !movie.value.rating // TMDB met 0 quand personne n'a encore voté
-    ? '—'
-    : movie.value.rating.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  !movie.value.rating ? '—' : decimal(movie.value.rating), // TMDB met 0 quand personne n'a encore voté
 )
 </script>
 
@@ -299,15 +320,10 @@ const rating = computed(() =>
 }
 
 h1 {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
   margin: 0;
 }
 
 h2 {
-  font-size: var(--fs-section);
-  font-weight: 600;
   margin: 0;
 }
 
@@ -335,20 +351,47 @@ p {
 }
 
 .film {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 220px 1fr;
   gap: 28px;
   padding: var(--pad);
   background: var(--surface);
   border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.film-bg {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.film-bg.loaded {
+  opacity: 1;
+}
+
+/* le texte reste lisible : l'image est très assombrie, surtout à gauche où il se lit */
+.film::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(22 22 24 / 0.94), rgb(22 22 24 / 0.78) 55%, rgb(22 22 24 / 0.6));
 }
 
 .bar {
   display: block;
   width: 70%;
-  height: 24px;
-  margin: 4px 0;
-  border-radius: 6px;
+  height: 0.8em; /* hauteur d'une ligne du titre d'affiche */
+  margin: 0.1em 0;
+  border-radius: var(--radius-thumb);
   background: var(--raised);
 }
 
@@ -366,7 +409,7 @@ img.poster.loaded {
   width: 220px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--radius-thumb);
   background: var(--raised);
   display: block;
 }
@@ -379,10 +422,60 @@ img.poster.loaded {
 }
 
 .rating {
-  font-size: 30px;
-  font-weight: 600;
+  font-weight: 800;
+  font-size: 40px;
   color: var(--accent);
-  line-height: 1.1;
+  line-height: 1;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* les marques des notes, dessinées en CSS ou SVG : rien à charger */
+.logo {
+  flex: none;
+}
+
+/* la marque IMDb (main.css), un peu plus grande sur la fiche */
+.logo.imdb {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+
+.logo.rt {
+  width: 20px;
+  height: 20px;
+}
+
+.logo.tmdb {
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #90cea1, #01b4e4);
+  color: #0d253f;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.scores strong {
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 700;
 }
 
 .unit {
@@ -408,42 +501,6 @@ img.poster.loaded {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
-}
-
-.tabs {
-  display: flex;
-  gap: 22px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tabs button {
-  flex: none;
-  padding: 0 0 10px;
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  color: var(--idle);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 150ms ease;
-}
-
-.tabs button[aria-pressed='true'] {
-  color: var(--text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tabs button:hover {
-    color: var(--text);
-  }
-}
-
-.tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--text);
 }
 
 ul {
@@ -492,7 +549,7 @@ ul {
   padding: 0 14px;
   align-items: center;
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font-weight: 500;
   text-decoration: none;
@@ -533,9 +590,9 @@ ul {
   height: var(--control-height);
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--text);
-  color: var(--on-light);
+  color: var(--on-ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -559,7 +616,7 @@ ul {
   padding: 0 16px;
   background: none;
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
   font-weight: 500;
@@ -723,12 +780,8 @@ button:focus-visible {
     grid-row: span 3;
   }
 
-  h1 {
-    font-size: 22px;
-  }
-
   .rating {
-    font-size: 24px;
+    font-size: 32px;
   }
 
   .synopsis,

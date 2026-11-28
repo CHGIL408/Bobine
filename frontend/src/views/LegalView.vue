@@ -19,7 +19,8 @@
           affilié aux cinémas présentés, ni à Cineplex.
         </li>
         <li>
-          Les fiches, affiches et images viennent de TMDB. Les titres, affiches et marques
+          Les fiches, affiches et images viennent de TMDB ; les notes IMDb et Rotten Tomatoes, de
+          l'OMDb API. Les titres, affiches, notes et marques (dont IMDb et Rotten Tomatoes)
           appartiennent à leurs détenteurs. Les bandes-annonces sont lues sur YouTube et soumises à
           ses conditions.
         </li>
@@ -73,9 +74,6 @@
 
 h1 {
   margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .updated {
@@ -89,8 +87,6 @@ section {
 }
 
 h2 {
-  font-size: 18px;
-  font-weight: 600;
   margin-bottom: 8px;
 }
 
@@ -118,10 +114,6 @@ a {
 @media (max-width: 640px) {
   .page {
     padding: 20px 16px 48px;
-  }
-
-  h1 {
-    font-size: 22px;
   }
 }
 </style>

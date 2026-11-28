@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96">
+  <!-- la bobine de l'en-tête du site (SiteHeader.vue), en or sur trous noirs -->
+  <circle cx="12" cy="12" r="11" fill="#ffcf6b"/>
+  <g fill="#0a0a0b">
+    <circle cx="12" cy="12" r="2"/>
+    <circle cx="12" cy="5.5" r="2.6"/>
+    <circle cx="18.2" cy="10" r="2.6"/>
+    <circle cx="15.8" cy="17.3" r="2.6"/>
+    <circle cx="8.2" cy="17.3" r="2.6"/>
+    <circle cx="5.8" cy="10" r="2.6"/>
+  </g>
+</svg>

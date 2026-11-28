@@ -197,15 +197,10 @@ const mapUrl = (c) =>
 }
 
 h1 {
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
   margin: 0;
 }
 
 h2 {
-  font-size: var(--fs-section);
-  font-weight: 600;
   margin: 0;
 }
 
@@ -249,7 +244,7 @@ p {
   padding: 0 16px;
   background: none;
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
   font-weight: 500;
@@ -378,7 +373,7 @@ p {
   display: block;
   height: 12px;
   margin-bottom: 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-thumb);
   background: var(--surface);
 }
 
@@ -418,9 +413,9 @@ p {
   align-items: center;
   height: var(--control-height);
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--text);
-  color: var(--on-light);
+  color: var(--on-ink);
   font-weight: 500;
   text-decoration: none;
   transition: transform 160ms var(--ease-out), background 150ms ease;
@@ -476,10 +471,6 @@ button:focus-visible {
 @media (max-width: 640px) {
   .page {
     padding: 20px 16px 48px;
-  }
-
-  h1 {
-    font-size: 22px;
   }
 }
 </style>

@@ -23,8 +23,15 @@ export const time = (iso) =>
 // Format de salle affiché ; absent ou Standard -> "STD"
 export const formatLabel = (format) => (!format || format === 'Standard' ? 'STD' : format)
 
-// Séance -> "18 h 30 STD" / "18 h 30 DBOX"
-export const timeWithFormat = (s) => `${time(s.datetime)} ${formatLabel(s.format)}`
+// Séance -> "18 h 30" / "18 h 30 DBOX" : seuls les formats spéciaux sont nommés
+export const timeWithFormat = (s) =>
+  formatLabel(s.format) === 'STD' ? time(s.datetime) : `${time(s.datetime)} ${s.format}`
+
+// Durée en minutes -> "1 h 45" ; inconnue -> "—"
+export const duration = (minutes) => (minutes ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}` : '—')
+
+// Note -> "7,4" : toujours une décimale, à la française
+export const decimal = (n) => n.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 // ISO -> minutes depuis minuit (16 h 30 -> 990)
 export const minutesOfDay = (iso) => {

@@ -189,15 +189,10 @@ const remove = async (movie) => {
 }
 
 h1 {
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
   margin: 0;
 }
 
 h2 {
-  font-size: var(--fs-section);
-  font-weight: 600;
   margin: 0;
 }
 
@@ -254,7 +249,7 @@ input {
   padding: 0 14px;
   background: var(--ground);
   border: 1px solid var(--control);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font: inherit;
 }
@@ -270,9 +265,9 @@ a:focus-visible {
   height: 40px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--text);
-  color: var(--on-light);
+  color: var(--on-ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -376,7 +371,7 @@ a:focus-visible {
   padding: 0 14px;
   background: none;
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--negative);
   font: inherit;
   font-size: 13px;
@@ -409,6 +404,11 @@ code {
 
   .row {
     flex-direction: column;
+  }
+
+  /* en colonne, flex: 1 jouerait sur la hauteur et écraserait le champ */
+  .row input {
+    flex: none;
   }
 }
 </style>

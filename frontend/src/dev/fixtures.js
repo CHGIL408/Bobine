@@ -20,7 +20,9 @@ const MOVIES = [
   { _id: 'm4', title: '神探之痕迹', duration: 0, poster: null, genre: ['Crime'], rating: 6.2 },
   // durée inconnue
   { _id: 'm5', title: 'Avant-première surprise', duration: null, poster: null, genre: [], rating: null },
-  { _id: 'm6', title: 'Wicker', duration: 105, poster: 'https://image.tmdb.org/t/p/w500/x6IcV3s0yuqXyeRqHUz0gShrqCR.jpg', genre: ['Romance'], rating: 7.6 },
+  { _id: 'm6', title: 'Wicker', duration: 105, poster: 'https://image.tmdb.org/t/p/w500/x6IcV3s0yuqXyeRqHUz0gShrqCR.jpg', genre: ['Romance'], rating: 7.6, scores: { imdb: 7.4, rottenTomatoes: 0 } },
+  // la grosse sortie du moment : jusqu'à 21 séances par jour dans un cinéma, 33 sur trois (vu en base le 19 nov. 2026)
+  { _id: 'm7', title: 'Hunger Games : Lever de soleil sur la moisson', duration: 159, poster: 'https://image.tmdb.org/t/p/w500/x6IcV3s0yuqXyeRqHUz0gShrqCR.jpg', genre: ['Science-Fiction', 'Action', 'Aventure'], rating: 7.1, scores: { imdb: 7.0, rottenTomatoes: 81 } },
 ]
 
 const FORMATS = ['Standard', 'IMAX', '3D', 'UltraAVX', 'ScreenX', 'DBOX', 'VF', 'VOST']
@@ -61,6 +63,23 @@ const worstShowtimes = (now) => {
   ]
 }
 
+// La grosse sortie : toutes les 45 min jusqu'à 22 h, deux salles à la même heure (Standard et un format), comme en base
+const busyShowtimes = (now) => {
+  const midnight = quebecMidnight(now)
+  const list = []
+  const formats = { c1: ['Standard', 'DBOX', 'UltraAVX', '3D'], c2: ['IMAX'], c3: ['Standard', 'ScreenX'] }
+  const every = { c1: 45, c2: 150, c3: 90 } // c1 : ~21 séances d'ici 22 h, le maximum vu en base
+  for (const c of ['c1', 'c2', 'c3']) {
+    // de 10 min avant maintenant jusqu'à 22 h ; à c1, une heure sur deux a une seconde salle à la même minute
+    for (let t = now.getTime() - 10 * 60e3, i = 0; t <= midnight.getTime() - 2 * 3600e3; t += every[c] * 60e3, i++) {
+      const at = new Date(Math.round(t / 300e3) * 300e3)
+      list.push(showtime(`b-${c}-${i}`, 'm7', c, at, formats[c][i % formats[c].length]))
+      if (c === 'c1' && i % 2 === 0) list.push(showtime(`b-${c}-${i}x`, 'm7', c, at, 'Standard'))
+    }
+  }
+  return list
+}
+
 const hugeShowtimes = (now) => {
   const list = []
   for (let i = 0; i < 300; i++) {
@@ -74,7 +93,13 @@ const hugeShowtimes = (now) => {
 export const fixture = (kind, what, id) => {
   const now = new Date()
   const showtimes =
-    kind === 'empty' ? [] : kind === 'one' ? worstShowtimes(now).slice(2, 3) : kind === 'huge' ? hugeShowtimes(now) : worstShowtimes(now)
+    kind === 'empty'
+      ? []
+      : kind === 'one'
+        ? worstShowtimes(now).slice(2, 3)
+        : kind === 'huge'
+          ? hugeShowtimes(now)
+          : [...worstShowtimes(now), ...busyShowtimes(now)].sort((a, b) => a.datetime.localeCompare(b.datetime))
   const populate = (s) => ({
     ...s,
     movie: MOVIES.find((m) => m._id === s.movie) ?? s.movie,

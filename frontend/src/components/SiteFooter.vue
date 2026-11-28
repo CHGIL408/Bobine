@@ -12,6 +12,9 @@
       Fiches des films :
       <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>.
       Ce produit utilise l'API TMDB, sans être approuvé ni certifié par TMDB.
+      Notes IMDb et Rotten Tomatoes :
+      <a href="https://www.omdbapi.com/" target="_blank" rel="noopener">OMDb</a>
+      (licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC 4.0</a>).
       Horaires : Google, via SerpApi.
     </p>
     <p class="legal">
@@ -47,8 +50,15 @@ const year = new Date().getFullYear()
 .brand {
   margin: 0;
   color: var(--text);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+
+.brand .muted {
+  font-family: var(--font);
   font-size: var(--fs-body);
-  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .muted {

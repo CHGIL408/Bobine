@@ -1,5 +1,5 @@
 // Remplit les séances depuis Google (via SerpApi) : une recherche par cinéma.
-// Usage : npm run sync-showtimes   (besoin de MONGODB_URI, TMDB_API_KEY, SERPAPI_API_KEY)
+// Usage : npm run sync-showtimes   (besoin de MONGODB_URI, TMDB_API_KEY, SERPAPI_API_KEY ; OMDB_API_KEY pour les notes IMDb et Rotten Tomatoes)
 const axios = require('axios');
 const mongoose = require('mongoose');
 require('dotenv').config();
@@ -8,6 +8,7 @@ const Movie = require('./models/Movie');
 const Cinema = require('./models/Cinema');
 const Showtime = require('./models/Showtime');
 const { getMovieById, searchMovieId } = require('./services/tmdb');
+const { getScores } = require('./services/omdb');
 
 const TZ = 'America/Toronto'; // heure de Québec
 // shortcut: une seule ville pour toutes les recherches ; à dériver de cinema.city si on ajoute une autre ville
@@ -96,7 +97,24 @@ const findOrCreateMovie = async (title, cache) => {
   const tmdbId = await searchMovieId(title);
   let movie = null;
   if (tmdbId) {
-    movie = (await Movie.findOne({ tmdbId })) ?? (await Movie.create({ tmdbId, ...(await getMovieById(tmdbId)) }));
+    movie = await Movie.findOne({ tmdbId });
+    if (!movie) movie = await Movie.create({ tmdbId, ...(await getMovieById(tmdbId)) });
+    else if (process.env.OMDB_API_KEY) {
+      // les notes bougent : une requête OMDb par film et par synchro ; une note qui échoue ne doit pas arrêter les séances
+      try {
+        if (movie.imdbId === undefined) {
+          // film d'avant les notes : son id IMDb une seule fois (null = TMDB n'en a pas, on ne redemande plus)
+          const fresh = await getMovieById(tmdbId);
+          movie.imdbId = fresh.imdbId ?? null;
+          movie.scores = fresh.scores ?? movie.scores;
+        } else if (movie.imdbId) {
+          movie.scores = (await getScores(movie.imdbId)) ?? movie.scores;
+        }
+        await movie.save();
+      } catch (err) {
+        console.log(`  notes non rafraîchies pour ${title} : ${err.message}`);
+      }
+    }
   }
   cache.set(title, movie);
   return movie;

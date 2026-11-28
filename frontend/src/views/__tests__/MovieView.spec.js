@@ -51,7 +51,8 @@ describe('MovieView', () => {
     const w = await mountView()
     expect(w.find('h1').text()).toBe('Resident Evil')
     expect(w.find('.meta').text()).toBe('Sortie au Canada le 18 septembre 2026 · 1 h 35 · Horreur')
-    expect(w.find('.rating').text()).toBe('7,3 /10')
+    expect(w.find('.rating').text()).toBe('7,3 /10TMDB')
+    expect(w.find('.scores').exists()).toBe(false) // pas de notes OMDb : rien plutôt qu'une ligne vide
     expect(document.title).toBe('Resident Evil · Bobine')
   })
 
@@ -110,6 +111,19 @@ describe('MovieView', () => {
     getMovie.mockResolvedValue({ ...MOVIE, rating: 0 })
     const w = await mountView()
     expect(w.find('.rating').text()).toBe('—')
+  })
+
+  it('affiche les notes IMDb et Rotten Tomatoes quand OMDb les connaît', async () => {
+    getMovie.mockResolvedValue({ ...MOVIE, scores: { imdb: 7.8, rottenTomatoes: 91 } })
+    const w = await mountView()
+    expect(w.find('.scores').text()).toBe('IMDb 7,8Rotten Tomatoes91 %') // éléments séparés par le gap CSS ; « Rotten Tomatoes » lu, pas affiché
+    expect(w.find('.rt circle').exists()).toBe(true) // 91 % : tomate fraîche
+    getMovie.mockResolvedValue({ ...MOVIE, scores: { imdb: 6.1, rottenTomatoes: null } })
+    expect((await mountView()).find('.scores').text()).toBe('IMDb 6,1')
+    getMovie.mockResolvedValue({ ...MOVIE, scores: { imdb: null, rottenTomatoes: 31 } })
+    expect((await mountView()).find('.rt circle').exists()).toBe(false) // sous 60 % : éclaboussure
+    getMovie.mockResolvedValue({ ...MOVIE, scores: { imdb: null, rottenTomatoes: 0 } })
+    expect((await mountView()).find('.scores').text()).toBe('Rotten Tomatoes0 %') // 0 % s'affiche
   })
 
   it('affiche la réalisation et la distribution', async () => {

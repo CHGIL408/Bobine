@@ -10,12 +10,12 @@ vi.mock('@/services/api', () => ({
 }))
 
 const MOVIES = [
-  { _id: 'wicker', title: 'Wicker', duration: 105, poster: 'w' },
+  { _id: 'wicker', title: 'Wicker', duration: 105, poster: 'w', genre: ['Horreur', 'Thriller', 'Drame'], scores: { imdb: 7.4 } },
   { _id: 'dune', title: 'Dune', duration: 165, poster: null },
   { _id: 'court', title: 'Court métrage', duration: null, poster: 'c' },
 ]
 const CINEMAS = [
-  { _id: 'c1', name: 'Cinéma Cineplex Odeon Beauport' },
+  { _id: 'c1', name: 'Cinéma Cineplex Odeon Beauport', address: '825, rue Clemenceau' },
   { _id: 'c2', name: 'Cinéma Cineplex Odeon Ste-Foy' },
 ]
 // Heure de Québec en novembre 2026 : UTC-5. "Maintenant" = dimanche 1er nov., 19 h.
@@ -37,8 +37,11 @@ const mountTonight = async () => {
   await flushPromises()
   return w
 }
-const hours = (w) => w.findAll('.hour-label').map((h) => h.text())
-const titles = (w) => w.findAll('.row a').map((a) => a.text())
+const titles = (w) => w.findAll('.card .title').map((t) => t.text())
+const card = (w, title) => w.findAll('.card').find((c) => c.find('.title').text() === title)
+// ce que dit une carte sous l'affiche : [heure, format, quand · cinéma, les autres]
+const says = (c) => [c.find('.time').text(), c.find('.format').exists() ? c.find('.format').text() : '', c.find('.where').text(), c.find('.others').text()]
+const chip = (w, name) => w.findAll('.chips button').find((b) => b.text().startsWith(name))
 
 describe('TonightView', () => {
   beforeEach(() => {
@@ -50,32 +53,40 @@ describe('TonightView', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it("liste les séances d'ici minuit par heure, y compris celle commencée il y a moins de 15 min", async () => {
+  it("montre une affiche par film avec sa prochaine séance, dans l'ordre de leur première séance", async () => {
     const w = await mountTonight()
     expect(getUpcomingShowtimes).toHaveBeenCalledWith({ since: 15 })
-    expect(w.find('.subline').text()).toBe('4 séances d’ici minuit')
-    expect(hours(w)).toEqual(['18 h', '19 h', '21 h'])
-    expect(titles(w)).toEqual(['Wicker', 'Dune', 'Court métrage', 'Wicker'])
-    expect(w.findAll('.row .start').map((s) => s.text())).toEqual(['18 h 50', '19 h 10', '19 h 40', '21 h 30'])
-    expect(w.find('.row a').attributes('href')).toBe('/movies/wicker')
-    // le même film à deux heures : le lecteur d'écran distingue les liens
-    expect(w.find('.row a').attributes('aria-label')).toBe('Wicker, 18 h 50, Odeon Ste-Foy')
+    expect(w.find('.subline').text()).toBe('Il est 19 h 00 · 3 films, 4 séances d’ici minuit')
+    expect(titles(w)).toEqual(['Wicker', 'Dune', 'Court métrage'])
+    // la commencée de 18 h 50 cède la place à la prochaine
+    expect(says(card(w, 'Wicker'))).toEqual(['21 h 30', '', 'dans 2 h 30 · Odeon Beauport', 'et 1 autre ce soir'])
+    expect(says(card(w, 'Court métrage'))).toEqual(['19 h 40', '', 'dans 40 min · Odeon Beauport', 'seule séance ce soir'])
+    expect(card(w, 'Wicker').attributes('href')).toBe('/movies/wicker')
+    expect(card(w, 'Wicker').attributes('aria-label')).toBe('Wicker, prochaine séance à 21 h 30, Odeon Beauport, et 1 autre ce soir')
   })
 
-  it('indique le cinéma, le format et les séances déjà commencées', async () => {
+  it("pose « dans 10 min » sur l'affiche quand c'est bientôt, et met la prochaine séance de la page en or", async () => {
     const w = await mountTonight()
-    const rows = w.findAll('.row')
-    expect(rows[0].find('.sub').text().replace(/\s+/g, ' ')).toBe('Odeon Ste-Foy · STD')
-    expect(rows[0].find('.started').text()).toBe('A commencé il y a 10 min')
-    expect(rows[1].find('.sub').text().replace(/\s+/g, ' ')).toBe('Odeon Beauport · IMAX')
-    expect(rows[1].find('.started').exists()).toBe(false)
-    expect(rows[2].find('.sub').text().replace(/\s+/g, ' ')).toBe('Odeon Beauport · STD')
+    const dune = card(w, 'Dune')
+    expect(dune.find('.soon').text()).toBe('dans 10 min')
+    expect(says(dune)).toEqual(['19 h 10', 'IMAX', 'Odeon Beauport', 'seule séance ce soir']) // pas deux fois le délai
+    expect(dune.find('.time').classes()).toContain('gold')
+    expect(w.findAll('.time.gold')).toHaveLength(1)
+    expect(card(w, 'Court métrage').find('.soon').exists()).toBe(false) // 40 min : sous l'heure, pas sur l'affiche
   })
 
-  it('filtre par cinéma', async () => {
+  it('filtre par cinéma avec le nombre de séances de chacun', async () => {
     const w = await mountTonight()
-    await w.find('select[aria-label="Cinéma"]').setValue('c2')
+    expect(w.findAll('.chips button').map((b) => b.text().replace(/\s+/g, ' '))).toEqual(['Tous les cinémas4', 'Odeon Ste-Foy1', 'Odeon Beauport3'])
+    await chip(w, 'Odeon Ste-Foy').trigger('click')
+    expect(chip(w, 'Odeon Ste-Foy').attributes('aria-pressed')).toBe('true')
     expect(titles(w)).toEqual(['Wicker'])
+    // à Ste-Foy, Wicker n'a que sa séance commencée
+    const wicker = card(w, 'Wicker')
+    expect(says(wicker)).toEqual(['18 h 50', '', 'A commencé il y a 10 min · Odeon Ste-Foy', 'seule séance ce soir'])
+    expect(wicker.find('.time').classes()).toContain('started')
+    await chip(w, 'Tous').trigger('click')
+    expect(titles(w)).toHaveLength(3)
   })
 
   it('retire une séance commencée depuis plus de 15 min quand l’heure avance', async () => {
@@ -91,7 +102,8 @@ describe('TonightView', () => {
     expect(w.find('.subline').exists()).toBe(false) // le message ci-dessous suffit
     expect(w.find('.message').text()).toContain('Plus de séances ce soir')
     expect(w.find('.block-title').text()).toBe('Demain')
-    expect(titles(w)).toEqual(['Dune'])
+    expect(says(card(w, 'Dune'))).toEqual(['13 h 00', '', 'Odeon Ste-Foy', 'seule séance demain']) // pas de « dans 13 h »
+    expect(card(w, 'Dune').find('.soon').exists()).toBe(false)
   })
 
   it('montre la forme de la page pendant le chargement, puis explique une attente longue', async () => {
@@ -110,16 +122,16 @@ describe('TonightView', () => {
     expect(w.find('[role=alert]').text()).toContain('Impossible de charger les séances.')
     await w.find('[role=alert] button').trigger('click')
     await flushPromises()
-    expect(titles(w)).toHaveLength(4)
+    expect(titles(w)).toHaveLength(3)
   })
 
   it("remplace une affiche qui ne se charge pas par la place vide prévue", async () => {
     const w = await mountTonight()
-    const first = () => w.findAll('.row')[0]
+    const first = () => w.findAll('.card')[0]
     expect(first().find('img').exists()).toBe(true)
     await first().find('img').trigger('error')
     expect(first().find('img').exists()).toBe(false)
-    expect(first().find('span.poster').exists()).toBe(true)
+    expect(first().find('.poster').exists()).toBe(true) // la place grise de l'affiche reste
   })
 
   it('passé minuit, une page restée ouverte recharge et montre la nouvelle journée', async () => {
@@ -139,7 +151,7 @@ describe('TonightView', () => {
     await flushPromises()
     expect(getUpcomingShowtimes).toHaveBeenCalledTimes(2)
     expect(w.find('.block-title').exists()).toBe(false)
-    expect(w.find('.subline').text()).toBe('1 séance d’ici minuit') // la séance de 0 h 30 est passée
+    expect(w.find('.subline').text()).toContain('1 séance d’ici minuit') // la séance de 0 h 30 est passée
     expect(titles(w)).toEqual(['Dune'])
   })
 })

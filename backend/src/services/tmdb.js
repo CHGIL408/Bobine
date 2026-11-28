@@ -1,5 +1,6 @@
 const axios = require('axios');
 require('dotenv').config();
+const { getScores } = require('./omdb');
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p/w500';
@@ -63,6 +64,8 @@ const getMovieById = async (tmdbId) => {
     director: movie.credits?.crew?.find((p) => p.job === 'Director')?.name ?? null,
     cast: (movie.credits?.cast ?? []).slice(0, 6).map((p) => p.name),
     trailerKey: pickTrailer(movie.videos?.results),
+    imdbId: movie.imdb_id || null,
+    scores: await getScores(movie.imdb_id),
   };
 };
 
