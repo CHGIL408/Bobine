@@ -140,15 +140,18 @@ test("getMovieById prend le résumé anglais quand le français est vide", async
   assert.strictEqual(requests.at(-1).config.params.language, 'en-US');
 });
 
+// un film qui passe le filtre des prochaines sorties (langue et popularité)
+const SHOWN = { original_language: 'en', popularity: 5 };
+
 test('getUpcomingMovies garde les films pas encore sortis à Québec, triés par date, sans doublon', async () => {
   // 4 nov. 2026, 23 h à Québec = 5 nov. en UTC : "aujourd'hui" doit rester le 4
   const now = new Date('2026-11-05T04:00:00Z');
   responses['/movie/upcoming'] = {
     results: [
-      { id: 1, title: 'Déjà sorti', release_date: '2026-10-30', poster_path: '/a.jpg' },
-      { id: 2, title: 'Sort aujourd’hui', release_date: '2026-11-04', poster_path: null },
-      { id: 3, title: 'Plus tard', release_date: '2026-12-19', poster_path: null },
-      { id: 4, title: 'Demain', release_date: '2026-11-05', poster_path: '/d.jpg' },
+      { id: 1, title: 'Déjà sorti', release_date: '2026-10-30', poster_path: '/a.jpg', ...SHOWN },
+      { id: 2, title: 'Sort aujourd’hui', release_date: '2026-11-04', poster_path: null, ...SHOWN },
+      { id: 3, title: 'Plus tard', release_date: '2026-12-19', poster_path: null, ...SHOWN },
+      { id: 4, title: 'Demain', release_date: '2026-11-05', poster_path: '/d.jpg', ...SHOWN },
     ],
   };
   // les pages 1 et 2 renvoient la même réponse simulée : les doublons doivent disparaître
@@ -162,7 +165,7 @@ test('getUpcomingMovies garde les films pas encore sortis à Québec, triés par
 
 test('getUpcomingMovies prend la même date que la page du film (Canada, sinon États-Unis)', async () => {
   const now = new Date('2026-11-01T12:00:00Z');
-  responses['/movie/upcoming'] = { results: [{ id: 70, title: 'Soldat fantôme', release_date: '2026-11-04' }] };
+  responses['/movie/upcoming'] = { results: [{ id: 70, title: 'Soldat fantôme', release_date: '2026-11-04', ...SHOWN }] };
   responses['/movie/70/release_dates'] = { results: [{ iso_3166_1: 'US', release_dates: [{ type: 3, release_date: '2026-11-11T00:00:00.000Z' }, { type: 3, release_date: null }] }] };
   const [movie] = await getUpcomingMovies(now);
   assert.strictEqual(movie.releaseDate, '2026-11-11');
@@ -173,11 +176,25 @@ test('getUpcomingMovies garde les plus populaires, puis les trie par date', asyn
   const now = new Date('2026-11-04T12:00:00Z');
   responses['/movie/upcoming'] = {
     results: [
-      { id: 1, title: 'Petit film', release_date: '2026-11-06', popularity: 2 },
-      { id: 2, title: 'Grosse sortie', release_date: '2026-11-20', popularity: 90 },
-      { id: 3, title: 'Attendu', release_date: '2026-11-13', popularity: 40 },
+      { id: 1, title: 'Petit film', release_date: '2026-11-06', original_language: 'en', popularity: 2 },
+      { id: 2, title: 'Grosse sortie', release_date: '2026-11-20', original_language: 'en', popularity: 90 },
+      { id: 3, title: 'Attendu', release_date: '2026-11-13', original_language: 'fr', popularity: 40 },
     ],
   };
   const movies = await getUpcomingMovies(now, 2);
   assert.deepStrictEqual(movies.map((m) => m.title), ['Attendu', 'Grosse sortie']);
+});
+
+test('getUpcomingMovies écarte les films ni en français ni en anglais, et les quasi inconnus', async () => {
+  const now = new Date('2026-11-04T12:00:00Z');
+  responses['/movie/upcoming'] = {
+    results: [
+      { id: 1, title: 'Grosse sortie', release_date: '2026-11-20', original_language: 'en', popularity: 90 },
+      { id: 2, title: 'Film québécois', release_date: '2026-11-13', original_language: 'fr', popularity: 1.5 },
+      { id: 3, title: 'Film népalais', release_date: '2026-11-13', original_language: 'ne', popularity: 30 },
+      { id: 4, title: 'Inconnu', release_date: '2026-11-13', original_language: 'en', popularity: 0.2 },
+    ],
+  };
+  const movies = await getUpcomingMovies(now);
+  assert.deepStrictEqual(movies.map((m) => m.title), ['Film québécois', 'Grosse sortie']);
 });

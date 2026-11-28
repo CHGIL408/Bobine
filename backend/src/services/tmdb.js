@@ -94,6 +94,7 @@ const todayInQuebec = (now) =>
 // Prochaines sorties au Canada : les plus attendues (popularité TMDB), de la plus proche à la plus lointaine.
 // /movie/upcoming renvoie aussi des films sortis il y a quelques jours : on ne garde que ceux pas encore sortis.
 // Trier par date seulement remplirait la liste de petits films qui ne passeront pas chez Cineplex.
+const FRENCH_OR_ENGLISH = new Set(['fr', 'en']);
 const getUpcomingMovies = async (now = new Date(), limit = 12) => {
   const pages = await Promise.all(
     [1, 2].map((page) =>
@@ -104,6 +105,9 @@ const getUpcomingMovies = async (now = new Date(), limit = 12) => {
   const seen = new Set();
   const top = pages
     .flatMap((p) => p.data.results)
+    // films qu'un Cineplex de Québec passera vraisemblablement : en français ou en anglais, et un minimum
+    // attendus. shortcut: seuil de popularité fixe (1), à revoir si la liste se vide ou se remplit d'inconnus
+    .filter((m) => FRENCH_OR_ENGLISH.has(m.original_language) && (m.popularity ?? 0) >= 1)
     .filter((m) => m.release_date > today && !seen.has(m.id) && seen.add(m.id))
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .slice(0, limit);

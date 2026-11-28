@@ -15,7 +15,7 @@ Les films à l'affiche et les séances des cinémas de Québec, réunis sur une 
 - **Page d'un film** : résumé, bande-annonce, distribution, notes TMDB, IMDb et Rotten Tomatoes, séances groupées par jour et par cinéma. Une séance s'ajoute à l'agenda (`.ics`) ou se réserve sur le site du cinéma.
 - **Ce soir** : tout ce qui joue encore d'ici minuit, une affiche par film avec sa prochaine séance et le temps qu'il reste avant.
 - **Cinémas** : itinéraire, films du jour, tri par distance. La position reste dans le navigateur.
-- **Bientôt à l'affiche** : les prochaines sorties au Canada selon TMDB.
+- **Bientôt à l'affiche** : les prochaines sorties au Canada selon TMDB, en français ou en anglais et un minimum attendues, pour écarter les films qui ne passeront pas à Québec.
 - **Favoris** sans compte, gardés dans le navigateur.
 - **Administration** (`/admin`) : ajout d'un film par son identifiant TMDB, suppression, protégée par une clé.
 - Pensé pour le téléphone : barre d'onglets, filtres dans un panneau, carrousel d'affiches ; animations réduites quand le système le demande.
