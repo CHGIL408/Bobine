@@ -49,6 +49,14 @@ describe('AdminView', () => {
     expect(titles(w)).toHaveLength(2)
   })
 
+  it('dit quoi faire quand il n’y a aucun film en base', async () => {
+    getMovies.mockResolvedValue([])
+    const w = await mountView()
+    await login(w)
+    expect(w.find('.films').text()).toContain('Aucun film en base. Ajoutez-en un avec son identifiant TMDB.')
+    expect(w.find('.films ul').exists()).toBe(false)
+  })
+
   it('ajoute un film avec la clé', async () => {
     addMovie.mockResolvedValue({ _id: 'm3', title: 'Interstellar', tmdbId: 157336 })
     const w = await mountView()

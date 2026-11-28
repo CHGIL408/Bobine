@@ -53,6 +53,9 @@
           Impossible de charger les films.
           <button type="button" class="text-action" @click="load">Réessayer</button>
         </p>
+        <p v-else-if="status === 'ready' && !movies.length" class="muted">
+          Aucun film en base. Ajoutez-en un avec son identifiant TMDB.
+        </p>
         <ul v-else>
           <li v-for="movie in sortedMovies" :key="movie._id">
             <img v-if="imageOk(movie.poster)" :src="movie.poster" alt="" loading="lazy" @error="imageFailed(movie.poster)" />
