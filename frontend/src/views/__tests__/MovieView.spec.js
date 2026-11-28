@@ -107,10 +107,11 @@ describe('MovieView', () => {
     expect(cinemaRows(w)).toEqual([['Cinéma Cineplex IMAX aux Galeries de la Capitale', ['21 h 00IMAX']]])
   })
 
-  it("affiche un tiret au lieu de 0,0 quand personne n'a encore voté", async () => {
-    getMovie.mockResolvedValue({ ...MOVIE, rating: 0 })
+  it("n'affiche pas de note TMDB quand personne n'a encore voté, mais garde IMDb", async () => {
+    getMovie.mockResolvedValue({ ...MOVIE, rating: 0, scores: { imdb: 8.4 } })
     const w = await mountView()
-    expect(w.find('.rating').text()).toBe('—')
+    expect(w.find('.rating').exists()).toBe(false)
+    expect(w.find('.scores').text()).toContain('8,4')
   })
 
   it('affiche les notes IMDb et Rotten Tomatoes quand OMDb les connaît', async () => {

@@ -36,9 +36,10 @@
           <p v-if="movie.title" class="meta num">
             {{ releaseLabel }} · {{ duration(movie.duration) }} · {{ movie.genre?.join(', ') || '—' }}
           </p>
-          <p v-if="movie.title" class="rating num">
-            {{ rating }}<span v-if="movie.rating" class="unit"> /10</span>
-            <span v-if="movie.rating" class="logo tmdb">TMDB</span>
+          <!-- TMDB met 0 quand personne n'a encore voté (souvent avant la sortie) : pas de note du tout -->
+          <p v-if="movie.title && movie.rating" class="rating num">
+            {{ decimal(movie.rating) }}<span class="unit"> /10</span>
+            <span class="logo tmdb">TMDB</span>
           </p>
           <p v-if="movie.scores?.imdb || movie.scores?.rottenTomatoes != null" class="scores num">
             <span v-if="movie.scores.imdb" class="score"><span class="logo imdb imdb-badge">IMDb</span> <strong>{{ decimal(movie.scores.imdb) }}</strong></span>
@@ -312,9 +313,6 @@ const releaseLabel = computed(() =>
 )
 // sortie après aujourd'hui à Québec ; sans date : on ne sait pas, donc pas « pas encore sorti »
 const notOutYet = computed(() => movie.value.releaseDate?.slice(0, 10) > dayKey(new Date()))
-const rating = computed(() =>
-  !movie.value.rating ? '—' : decimal(movie.value.rating), // TMDB met 0 quand personne n'a encore voté
-)
 </script>
 
 <style scoped>
