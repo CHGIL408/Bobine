@@ -810,9 +810,16 @@ th {
 
 /* pas « .toolbar input » : la règle toucherait le champ de SearchBar (Vue scope seulement .toolbar) */
 .toolbar select {
+  -webkit-appearance: none;
+  appearance: none; /* la flèche native diffère d'un téléphone à l'autre : un chevron à nous */
+  min-width: 0;
   height: var(--control-height);
   padding: 0 34px 0 14px;
-  background-color: var(--surface);
+  text-overflow: ellipsis;
+  /* chevron en couleur --muted (#b3b3b8), écrite en dur : une variable CSS ne passe pas dans une url() */
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3b3b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 14px center / 11px 8px;
   border: 1px solid var(--control);
   border-radius: var(--radius-control);
   color: var(--text);
@@ -1475,6 +1482,7 @@ a:focus-visible {
     height: auto;
     overflow: visible;
     clip: auto;
+    grid-column: 1;
     margin: 0 0 12px;
   }
 
@@ -1564,18 +1572,45 @@ a:focus-visible {
     display: none; /* sur l'image, le résumé serait illisible : il reste sur la page du film */
   }
 
-  .toolbar {
-    flex-direction: column;
-    align-items: stretch;
+  /* la barre s'efface dans la grille du catalogue : le compte à droite du titre,
+     la recherche en pleine largeur, les deux menus côte à côte, de même largeur */
+  .catalogue {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
+  }
+
+  .catalogue > *,
+  .toolbar :deep(.search) {
+    grid-column: 1 / -1;
+  }
+
+  .toolbar,
+  .toolbar-end {
+    display: contents;
+  }
+
+  .toolbar .count {
+    grid-area: 1 / 2;
+    justify-self: end;
+    align-self: center;
+    margin-bottom: 12px; /* la même marge que le titre : les deux restent centrés l'un sur l'autre */
+    font-size: var(--fs-small);
   }
 
   .toolbar :deep(.search) {
     width: 100%;
   }
 
-  .toolbar .count {
-    font-size: var(--fs-small);
+  .toolbar select {
+    transition:
+      border-color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+
+  /* un appui enfonce le menu, comme les autres boutons */
+  .toolbar select:active {
+    transform: scale(0.97);
   }
 
   thead,
