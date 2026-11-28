@@ -5,8 +5,8 @@ import MovieView from '../MovieView.vue'
 import { getMovie, getShowtimes, getTmdbMovie } from '@/services/api'
 
 vi.mock('@/services/api', () => ({ getMovie: vi.fn(), getShowtimes: vi.fn(), getTmdbMovie: vi.fn() }))
-const router = { back: vi.fn(), push: vi.fn() }
-const route = { params: { id: 're' } }
+const router = { back: vi.fn(), push: vi.fn(), replace: vi.fn() }
+const route = { path: '/movies/re', params: { id: 're' } }
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router }))
 
 const BEAUPORT = { _id: 'b', name: 'Cinéma Cineplex Odeon Beauport', address: '825 Rue Clemenceau', city: 'Québec' }
@@ -222,6 +222,14 @@ describe('MovieView', () => {
     await w.find('[role=alert] button').trigger('click')
     await flushPromises()
     expect(w.find('h1').text()).toBe('Resident Evil')
+  })
+
+  it("montre la page introuvable, à la même adresse, quand le film n'existe pas", async () => {
+    router.replace.mockReset()
+    getMovie.mockRejectedValueOnce(Object.assign(new Error('absent'), { response: { status: 404 } }))
+    const w = await mountView()
+    expect(router.replace).toHaveBeenCalledWith({ name: 'not-found', params: { pathMatch: ['movies', 're'] } })
+    expect(w.find('[role=alert]').exists()).toBe(false)
   })
 
   it("« ← Films » revient en arrière depuis l'accueil, sinon ouvre l'accueil", async () => {

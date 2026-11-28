@@ -87,7 +87,15 @@ Variables de `backend/.env` (en production, celles de Render) :
 - Le workflow `.github/workflows/sync-showtimes.yml` est lancé chaque jour à 5 h 15 (heure de Québec) par [cron-job.org](https://cron-job.org), qui appelle l'API GitHub avec un jeton limité aux Actions de ce dépôt (la programmation de GitHub partait avec plusieurs heures de retard). Il peut aussi être lancé à la main depuis l'onglet **Actions**. Il lit les secrets `MONGODB_URI`, `TMDB_API_KEY`, `SERPAPI_API_KEY` et `OMDB_API_KEY`.
 - Environ 90 recherches SerpApi par mois pour 3 cinémas, sous la limite de 250 du plan gratuit.
 
-**Limites connues** : un titre Google est associé au premier film TMDB sorti dans les 18 derniers mois, si bien qu'une reprise d'un vieux film peut être prise pour un film récent du même nom. Google ne donne ni les prix, ni les places restantes, ni la langue de la séance.
+## Limites
+
+- **Pas de langue de séance** : Google ne dit pas si une séance est en version originale ou en version française. Bobine ne peut donc pas l'afficher.
+- **Ni prix ni places restantes** : ils ne sont pas dans les données de Google. La réservation se fait sur le site du cinéma.
+- **Trois cinémas** : les Cineplex de Beauport, des Galeries de la Capitale et de Sainte-Foy. Le plan gratuit de SerpApi (250 recherches par mois, une par cinéma et par jour) en permettrait au plus huit.
+- **Horaires relevés une fois par jour**, vers 5 h 15 : une séance ajoutée ou annulée dans la journée n'apparaît que le lendemain.
+- **Associations de titres** : un titre Google est associé au premier film TMDB sorti dans les 18 derniers mois. Une reprise d'un vieux film peut être prise pour un film récent du même nom.
+- **Notes incomplètes** : un film trop récent ou inconnu d'OMDb n'a pas de note IMDb ni Rotten Tomatoes.
+- **Favoris par navigateur** : ils sont gardés sur l'appareil, sans compte, et ne se synchronisent pas d'un appareil à l'autre.
 
 ## API REST
 

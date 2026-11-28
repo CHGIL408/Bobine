@@ -182,3 +182,12 @@ test('GET /showtimes?upcoming=true&since=15 inclut les séances commencées depu
   const capped = find.mock.calls[1].arguments[0].datetime.$gte.getTime();
   assert.ok(capped >= before - 60 * 60e3 - 1000);
 });
+
+test('GET /movies/:id répond 404 pour un film absent ou un identifiant mal formé', async (t) => {
+  const findById = t.mock.method(Movie, 'findById', async () => null);
+  assert.strictEqual((await fetch(`${base}/movies/000000000000000000000000`)).status, 404);
+  findById.mock.mockImplementation(async () => { throw Object.assign(new Error('Cast to ObjectId failed'), { name: 'CastError' }); });
+  assert.strictEqual((await fetch(`${base}/movies/abc`)).status, 404);
+  findById.mock.mockImplementation(async () => { throw new Error('base indisponible'); });
+  assert.strictEqual((await fetch(`${base}/movies/abc`)).status, 500);
+});

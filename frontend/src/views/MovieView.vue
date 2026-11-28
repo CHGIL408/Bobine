@@ -255,7 +255,12 @@ const load = async () => {
     status.value = 'ready'
     document.title = `${movie.value.title} · Bobine`
     selectedDay.value = days.value[0]?.key ?? ''
-  } catch {
+  } catch (err) {
+    // film absent (supprimé, lien erroné) : la page introuvable, à la même adresse ; sinon, réessayer
+    if (err.response?.status === 404 || err.response?.status === 400) {
+      router.replace({ name: 'not-found', params: { pathMatch: route.path.slice(1).split('/') } })
+      return
+    }
     status.value = 'error'
   } finally {
     stopSlow()

@@ -2,7 +2,7 @@
 
 Base : `https://bobine-backend.onrender.com/api` (ou `http://localhost:3000/api` en local).
 
-Les lectures (`GET`) sont publiques. Toute écriture exige l'en-tête `x-api-key` égal à `ADMIN_API_KEY`. Sans cet en-tête, l'API répond `401`, ou `503` si la clé n'est pas configurée sur le serveur.
+Les lectures (`GET`) sont publiques. Un identifiant absent ou mal formé répond `404`. Toute écriture exige l'en-tête `x-api-key` égal à `ADMIN_API_KEY`. Sans cet en-tête, l'API répond `401`, ou `503` si la clé n'est pas configurée sur le serveur.
 
 ```sh
 curl -X POST https://bobine-backend.onrender.com/api/movies \

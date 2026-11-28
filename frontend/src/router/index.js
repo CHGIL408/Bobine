@@ -48,6 +48,12 @@ const router = createRouter({
       meta: { title: 'Conditions et confidentialité' },
       component: () => import('../views/LegalView.vue'),
     },
+    {
+      path: '/:pathMatch(.*)*', // toute autre adresse ; aussi un film absent (MovieView y renvoie)
+      name: 'not-found',
+      meta: { title: 'Page introuvable' },
+      component: () => import('../views/NotFoundView.vue'),
+    },
   ],
 })
 
