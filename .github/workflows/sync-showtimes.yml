@@ -1,9 +1,9 @@
 name: Synchroniser les séances
 
+# lancé chaque jour à 5 h 15 (heure de Québec) par cron-job.org, via l'API GitHub :
+# le « schedule » de GitHub partait avec jusqu'à 9 h de retard
 on:
-  schedule:
-    - cron: '17 10 * * *' # 10 h 17 UTC (5 h 17 l'hiver, 6 h 17 l'été à Québec) ; GitHub retarde souvent de plusieurs heures, l'heure pile est la plus chargée
-  workflow_dispatch: # bouton « Run workflow » pour lancer à la main
+  workflow_dispatch: # aussi le bouton « Run workflow » pour lancer à la main
 
 jobs:
   sync:

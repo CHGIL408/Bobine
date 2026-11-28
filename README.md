@@ -84,7 +84,7 @@ Variables de `backend/.env` (en production, celles de Render) :
 `npm run sync-showtimes` (dans `backend/`) cherche sur Google, via SerpApi, les horaires des 7 prochains jours de chaque cinéma. Chaque titre est retrouvé sur TMDB et créé en base au besoin, puis les séances à venir du cinéma sont remplacées. Les notes IMDb et Rotten Tomatoes sont rafraîchies au passage ; `npm run fill-scores` les remplit toutes d'un coup sans toucher aux séances.
 
 - Si Google ne renvoie rien pour un cinéma, ses séances restent intactes. Les séances passées sont conservées.
-- Le workflow `.github/workflows/sync-showtimes.yml` est programmé à 10 h 17 UTC (5 h 17 l'hiver, 6 h 17 l'été à Québec), souvent lancé en retard par GitHub ; il peut être lancé à la main depuis l'onglet **Actions**. Il lit les secrets `MONGODB_URI`, `TMDB_API_KEY`, `SERPAPI_API_KEY` et `OMDB_API_KEY`.
+- Le workflow `.github/workflows/sync-showtimes.yml` est lancé chaque jour à 5 h 15 (heure de Québec) par [cron-job.org](https://cron-job.org), qui appelle l'API GitHub avec un jeton limité aux Actions de ce dépôt (la programmation de GitHub partait avec plusieurs heures de retard). Il peut aussi être lancé à la main depuis l'onglet **Actions**. Il lit les secrets `MONGODB_URI`, `TMDB_API_KEY`, `SERPAPI_API_KEY` et `OMDB_API_KEY`.
 - Environ 90 recherches SerpApi par mois pour 3 cinémas, sous la limite de 250 du plan gratuit.
 
 **Limites connues** : un titre Google est associé au premier film TMDB sorti dans les 18 derniers mois, si bien qu'une reprise d'un vieux film peut être prise pour un film récent du même nom. Google ne donne ni les prix, ni les places restantes, ni la langue de la séance.
